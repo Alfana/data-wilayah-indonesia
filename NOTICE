@@ -1,0 +1,61 @@
+Data Wilayah Indonesia
+======================
+
+Proyek ini memuat dan mendistribusikan ulang data dari pihak lain. Keterangan
+hak cipta di bawah ini disertakan untuk memenuhi syarat lisensi masing-masing.
+
+
+1. Data kode wilayah administrasi
+---------------------------------
+
+Data kode dan nama wilayah, titik koordinat, ibu kota, elevasi, zona waktu,
+luas, dan jumlah penduduk diambil dari repositori cahyadsn/wilayah.
+
+    https://github.com/cahyadsn/wilayah
+
+    MIT License
+
+    Copyright (c) 2017-2025 Cahya DSN
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+
+2. Sumber primer data
+---------------------
+
+Kode dan data wilayah administrasi pemerintahan bersumber dari Kementerian
+Dalam Negeri Republik Indonesia, melalui Keputusan Menteri Dalam Negeri Nomor
+300.2.2-2430 Tahun 2025 tentang Perubahan atas Keputusan Menteri Dalam Negeri
+Nomor 300.2.2-2138 Tahun 2025.
+
+Data luas wilayah bersumber dari Badan Informasi Geospasial. Data jumlah
+penduduk bersumber dari Direktorat Jenderal Kependudukan dan Pencatatan Sipil,
+Kementerian Dalam Negeri.
+
+
+3. Bentuk API
+-------------
+
+Susunan endpoint pada proyek ini mengikuti pola yang diperkenalkan oleh
+emsifa/api-wilayah-indonesia, sehingga aplikasi yang sudah memakai pola itu
+dapat berpindah tanpa menulis ulang pemanggilannya.
+
+    https://github.com/emsifa/api-wilayah-indonesia
+
+Tidak ada kode dari repositori tersebut yang disalin ke sini.

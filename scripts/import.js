@@ -1,0 +1,210 @@
+'use strict';
+
+/**
+ * Mengubah dump SQL kode wilayah menjadi berkas CSV terkurasi di folder data/.
+ *
+ * Jalankan: npm run import
+ *
+ * Berkas sumber diunduh lebih dulu oleh `npm run fetch` ke folder .cache/.
+ * Folder .cache/ tidak ikut masuk repositori; data/ yang masuk, karena itulah
+ * yang dirawat dan ditinjau manusia.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { readTuples } = require('./lib/sql');
+const csv = require('./lib/csv');
+
+const ROOT = path.join(__dirname, '..');
+const CACHE = path.join(ROOT, '.cache');
+const DATA = path.join(ROOT, 'data');
+
+/** Kode wilayah tanpa titik, dipakai sebagai id numerik. */
+const toId = (kode) => kode.replace(/\./g, '');
+
+/** Kode induk: "11.01.01.2001" -> "11.01.01". */
+const parentOf = (kode) => kode.slice(0, kode.lastIndexOf('.'));
+
+function level(kode) {
+  return kode.split('.').length; // 1=provinsi, 2=kab/kota, 3=kecamatan, 4=desa/kelurahan
+}
+
+function regencyType(name) {
+  return /^kota\b/i.test(name) ? 'KOTA' : 'KABUPATEN';
+}
+
+/**
+ * Dua digit pertama kode desa menentukan statusnya menurut Kepmendagri:
+ * 1xxx kelurahan, 2xxx desa.
+ */
+function villageType(kode) {
+  const last = kode.slice(kode.lastIndexOf('.') + 1);
+  return last.startsWith('1') ? 'KELURAHAN' : 'DESA';
+}
+
+/**
+ * Daftar koreksi yang diterapkan atas data hulu, supaya perubahan apa pun
+ * terhadap sumber tetap terlihat dan bisa ditinjau.
+ * @type {Array<{code: string, field: string, from: string, to: string, reason: string}>}
+ */
+const corrections = [];
+
+/**
+ * Merapikan nama wilayah: membuang spasi di tepi dan merapatkan spasi ganda.
+ * Ejaan dan kapitalisasi tidak diubah — itu wewenang Kemendagri, bukan skrip ini.
+ */
+function cleanName(kode, raw) {
+  const cleaned = String(raw).replace(/\s+/g, ' ').trim();
+  if (cleaned !== raw) {
+    corrections.push({
+      code: kode,
+      field: 'name',
+      from: raw,
+      to: cleaned,
+      reason: 'spasi berlebih dirapikan',
+    });
+  }
+  return cleaned;
+}
+
+function readCache(file) {
+  const full = path.join(CACHE, file);
+  if (!fs.existsSync(full)) {
+    throw new Error(
+      `Berkas sumber ${file} belum ada di .cache/. Jalankan "npm run fetch" lebih dulu.`
+    );
+  }
+  return fs.readFileSync(full, 'utf8');
+}
+
+function main() {
+  fs.mkdirSync(DATA, { recursive: true });
+
+  console.log('Membaca wilayah.sql ...');
+  const wilayah = readTuples(readCache('wilayah.sql'))
+    .filter((row) => typeof row[0] === 'string' && row[0] !== '')
+    .map(([kode, nama]) => ({
+      kode: String(kode),
+      nama: cleanName(String(kode), String(nama)),
+    }));
+
+  console.log(`  ${wilayah.length.toLocaleString('id-ID')} baris wilayah terbaca`);
+
+  const provinces = [];
+  const regencies = [];
+  const districts = [];
+  const villages = [];
+
+  for (const { kode, nama } of wilayah) {
+    switch (level(kode)) {
+      case 1:
+        provinces.push([kode, toId(kode), nama]);
+        break;
+      case 2:
+        regencies.push([
+          kode,
+          toId(kode),
+          parentOf(kode),
+          toId(parentOf(kode)),
+          nama,
+          regencyType(nama),
+        ]);
+        break;
+      case 3:
+        districts.push([kode, toId(kode), parentOf(kode), toId(parentOf(kode)), nama]);
+        break;
+      case 4:
+        villages.push([
+          kode,
+          toId(kode),
+          parentOf(kode),
+          toId(parentOf(kode)),
+          nama,
+          villageType(kode),
+        ]);
+        break;
+      default:
+        console.warn(`  Dilewati, kode tidak dikenali: ${kode}`);
+    }
+  }
+
+  console.log('Membaca wilayah_level_1_2.sql ...');
+  const meta = [];
+  for (const row of readTuples(readCache('wilayah_level_1_2.sql'))) {
+    const [kode, , ibukota, lat, lng, elv, tz, luas, penduduk] = row;
+    if (typeof kode !== 'string' || kode === '') continue;
+    meta.push([
+      kode,
+      toId(kode),
+      ibukota ?? '',
+      lat ?? '',
+      lng ?? '',
+      elv ?? '',
+      tz ?? '',
+      luas ?? '',
+      penduduk ?? '',
+    ]);
+  }
+  console.log(`  ${meta.length.toLocaleString('id-ID')} baris metadata terbaca`);
+
+  write('provinces.csv', ['code', 'id', 'name'], provinces);
+  write(
+    'regencies.csv',
+    ['code', 'id', 'province_code', 'province_id', 'name', 'type'],
+    regencies
+  );
+  write(
+    'districts.csv',
+    ['code', 'id', 'regency_code', 'regency_id', 'name'],
+    districts
+  );
+  write(
+    'villages.csv',
+    ['code', 'id', 'district_code', 'district_id', 'name', 'type'],
+    villages
+  );
+  write(
+    'meta.csv',
+    [
+      'code',
+      'id',
+      'capital',
+      'latitude',
+      'longitude',
+      'elevation_m',
+      'timezone_utc_offset',
+      'area_km2',
+      'population',
+    ],
+    meta
+  );
+
+  fs.writeFileSync(
+    path.join(DATA, 'corrections.json'),
+    JSON.stringify(
+      {
+        note:
+          'Perubahan yang diterapkan atas data hulu saat impor. Daftar ini dibangkitkan ulang setiap kali "npm run import" dijalankan.',
+        generated_at: new Date().toISOString(),
+        count: corrections.length,
+        corrections,
+      },
+      null,
+      2
+    ) + '\n',
+    'utf8'
+  );
+  console.log(
+    `  tulis data/corrections.json — ${corrections.length} koreksi atas data hulu`
+  );
+
+  console.log('\nSelesai.');
+}
+
+function write(name, header, rows) {
+  const target = path.join(DATA, name);
+  fs.writeFileSync(target, csv.stringify(header, rows), 'utf8');
+  console.log(`  tulis data/${name} — ${rows.length.toLocaleString('id-ID')} baris`);
+}
+
+main();

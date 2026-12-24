@@ -1,0 +1,176 @@
+# Data Wilayah Indonesia
+
+Data dan API statis wilayah administrasi Indonesia, sesuai **Keputusan Menteri Dalam Negeri Nomor 300.2.2-2430 Tahun 2025**.
+
+Tanpa kunci API, tanpa batas permintaan, tanpa basis data. Isinya berkas JSON biasa yang bisa diambil dari mana saja — peramban, ponsel, server, atau skrip sekali pakai.
+
+| | |
+| --- | ---: |
+| Provinsi | 38 |
+| Kabupaten | 416 |
+| Kota | 98 |
+| Kecamatan | 7.285 |
+| Desa | 75.266 |
+| Kelurahan | 8.496 |
+
+**Dokumentasi dan demo:** <https://alfana.github.io/data-wilayah-indonesia/>
+
+---
+
+## Mulai cepat
+
+```js
+const base = 'https://alfana.github.io/data-wilayah-indonesia/';
+
+const provinsi = await fetch(base + 'api/provinces.json').then((r) => r.json());
+const kota     = await fetch(base + 'api/regencies/32.json').then((r) => r.json());
+const kecamatan = await fetch(base + 'api/districts/3273.json').then((r) => r.json());
+const kelurahan = await fetch(base + 'api/villages/327301.json').then((r) => r.json());
+```
+
+Contoh lengkap untuk bahasa lain ada di [`examples/`](examples): [JavaScript](examples/javascript.js) · [Python](examples/python.py) · [PHP](examples/php.php) · [Laravel](examples/laravel.md) · [Dart/Flutter](examples/dart.dart) · [Go](examples/go.go). Tipe TypeScript tersedia di [`types/index.d.ts`](types/index.d.ts).
+
+## Endpoint
+
+Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`.
+
+### Daftar
+
+| Alamat | Isi |
+| --- | --- |
+| `api/provinces.json` | 38 provinsi |
+| `api/regencies.json` | 514 kabupaten/kota, seluruh Indonesia |
+| `api/districts.json` | 7.285 kecamatan, seluruh Indonesia |
+| `api/regencies/{provinceId}.json` | kabupaten/kota dalam satu provinsi |
+| `api/districts/{regencyId}.json` | kecamatan dalam satu kabupaten/kota |
+| `api/villages/{districtId}.json` | desa/kelurahan dalam satu kecamatan |
+
+### Rincian satu wilayah
+
+| Alamat | Isi |
+| --- | --- |
+| `api/province/{id}.json` | provinsi, termasuk ibu kota, koordinat, luas, penduduk |
+| `api/regency/{id}.json` | kabupaten/kota, dengan metadata yang sama |
+| `api/district/{id}.json` | kecamatan |
+| `api/village/{id}.json` | desa/kelurahan |
+
+### Lain-lain
+
+| Alamat | Isi |
+| --- | --- |
+| `api/search-index.json` | indeks ringkas provinsi, kabupaten/kota, dan kecamatan untuk pencarian di sisi klien |
+| `api/meta.json` | versi data, dasar hukum, jumlah baris, dan daftar sumber |
+
+## Bentuk data
+
+```jsonc
+// api/provinces.json
+[{ "id": "11", "code": "11", "name": "Aceh" }]
+
+// api/regencies/32.json
+[{
+  "id": "3273", "code": "32.73",
+  "province_id": "32", "province_code": "32",
+  "name": "Kota Bandung", "type": "KOTA"
+}]
+
+// api/village/1101012001.json
+{
+  "id": "1101012001", "code": "11.01.01.2001",
+  "district_id": "110101", "district_code": "11.01.01",
+  "name": "Keude Bakongan", "type": "DESA"
+}
+
+// api/province/32.json
+{
+  "id": "32", "code": "32", "name": "Jawa Barat",
+  "capital": "Bandung",
+  "latitude": -6.902224715926122, "longitude": 107.61875975420881,
+  "elevation_m": 739, "timezone_utc_offset": 7,
+  "area_km2": 37053.331, "population": 51316378,
+  "regencies_count": 27
+}
+```
+
+### Dua bentuk kode
+
+Setiap wilayah punya `id` dan `code`, dan keduanya selalu disertakan.
+
+- `id` — kode tanpa titik, misalnya `3273011001`. Inilah yang dipakai pada alamat endpoint.
+- `code` — kode resmi bertitik seperti tertulis di Kepmendagri, misalnya `32.73.01.1001`.
+
+Panjang `id` menentukan tingkatannya: 2 digit provinsi, 4 digit kabupaten/kota, 6 digit kecamatan, 10 digit desa/kelurahan. Kode induk adalah awalan kode anaknya, jadi `3273011001` pasti berada di kecamatan `327301`, kabupaten/kota `3273`, provinsi `32`. Sifat ini membuat penyaringan bisa dilakukan tanpa memanggil endpoint tambahan.
+
+### Jenis wilayah
+
+`type` pada kabupaten/kota bernilai `KABUPATEN` atau `KOTA`. Pada desa/kelurahan bernilai `DESA` atau `KELURAHAN`, diturunkan dari kode urut sesuai aturan Kemendagri: kelurahan berkode urut `1xxx`, desa `2xxx`.
+
+## Unduh seluruh data
+
+| Berkas | Isi |
+| --- | --- |
+| `download/provinces.csv` · `.json` | provinsi |
+| `download/regencies.csv` · `.json` | kabupaten/kota |
+| `download/districts.csv` · `.json` | kecamatan |
+| `download/villages.csv` · `.json` | desa/kelurahan |
+| `download/meta.csv` | ibu kota, koordinat, elevasi, zona waktu, luas, penduduk |
+| `download/nested.json` | seluruh hierarki dalam satu berkas bersarang |
+| `download/wilayah.sql` | skema dan isi tabel untuk MySQL, MariaDB, PostgreSQL, atau SQLite |
+
+## Menjalankan sendiri
+
+Butuh Node.js 18 atau lebih baru. Tidak ada dependensi pihak ketiga sama sekali.
+
+```bash
+git clone https://github.com/Alfana/data-wilayah-indonesia.git
+cd data-wilayah-indonesia
+
+npm run fetch     # unduh dump SQL hulu ke .cache/
+npm run import    # ubah menjadi CSV terkurasi di data/
+npm run validate  # periksa keutuhan data
+npm run build     # bangkitkan dist/
+npm run serve     # coba di http://localhost:8080
+```
+
+`npm run all` menjalankan impor, validasi, dan build sekaligus.
+
+Folder `data/` berisi CSV yang dirawat dan ikut masuk repositori. Folder `.cache/` dan `dist/` dibangkitkan ulang, jadi keduanya diabaikan Git.
+
+### Menerbitkan salinan sendiri
+
+1. Fork repositori ini.
+2. Di **Settings → Pages**, pilih Source **GitHub Actions**.
+3. Jalankan workflow **Validasi dan terbitkan** dari tab Actions, atau dorong satu commit ke `main`.
+
+Hasilnya terbit di `https://<nama-anda>.github.io/data-wilayah-indonesia/`. Jangan lupa mengganti alamat `base` di berkas contoh.
+
+Isi `dist/` juga bisa diunggah apa adanya ke Netlify, Cloudflare Pages, Vercel, S3, atau nginx. Tidak ada kode sisi server yang perlu dijalankan.
+
+## Ketelitian data
+
+Data hulu tidak ditelan mentah-mentah. Setiap kali impor dijalankan:
+
+- Nama wilayah dirapikan dari spasi berlebih. Ejaan dan kapitalisasi **tidak** diubah, karena itu wewenang Kemendagri.
+- Setiap perubahan atas data hulu dicatat di [`data/corrections.json`](data/corrections.json), lengkap dengan nilai sebelum dan sesudahnya, supaya bisa ditinjau siapa saja.
+- `npm run validate` memeriksa kode ganda, kecocokan `id` dengan `code`, keberadaan wilayah induk, penyarangan kode, kesesuaian `type` dengan nama dan kode urut, serta kewajaran koordinat terhadap batas geografis Indonesia. Pemeriksaan ini juga berjalan di CI dan menggagalkan build bila ada yang salah.
+
+Sebuah workflow mingguan mengunduh ulang data hulu dan membuka pull request bila ada perubahan, sehingga pemutakhiran Kepmendagri tidak perlu ditunggu secara manual — dan tetap ditinjau manusia sebelum digabungkan.
+
+### Menemukan data yang keliru?
+
+Buka issue dengan menyertakan kode wilayahnya, nama yang tertulis sekarang, nama yang seharusnya, dan rujukan resminya. Lihat [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Batasan yang perlu diketahui
+
+- Metadata ibu kota, koordinat, elevasi, zona waktu, luas, dan penduduk hanya tersedia untuk provinsi dan kabupaten/kota. Kecamatan dan desa belum punya.
+- Data penduduk mengikuti rilis Ditjen Dukcapil semester II 2024, jadi bukan angka harian.
+- Batas wilayah (polygon) tidak disertakan karena ukurannya puluhan megabita. Bila perlu, ambil dari sumber hulu.
+- Kode pos tidak termasuk dalam Kepmendagri, jadi tidak ada di sini.
+
+## Kredit dan lisensi
+
+Kode dalam repositori ini berlisensi [MIT](LICENSE).
+
+Data kode wilayah bersumber dari Kementerian Dalam Negeri Republik Indonesia, diambil melalui [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) yang juga berlisensi MIT. Luas wilayah bersumber dari Badan Informasi Geospasial, dan jumlah penduduk dari Ditjen Dukcapil. Keterangan hak cipta lengkap ada di [NOTICE](NOTICE).
+
+Susunan endpoint mengikuti pola yang diperkenalkan [emsifa/api-wilayah-indonesia](https://github.com/emsifa/api-wilayah-indonesia), supaya aplikasi yang sudah memakai pola itu bisa berpindah tanpa menulis ulang pemanggilannya.

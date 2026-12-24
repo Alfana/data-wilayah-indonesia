@@ -1,0 +1,68 @@
+name: Periksa pembaruan data hulu
+
+# Mengunduh ulang dump kode wilayah dari sumber hulu, mengimpornya, lalu
+# membuka pull request bila ada perubahan. Dengan begitu pembaruan Kepmendagri
+# tidak perlu ditunggu secara manual, dan setiap perubahan tetap ditinjau
+# manusia sebelum masuk ke main.
+
+on:
+  schedule:
+    # Setiap Senin pukul 02:00 UTC.
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ambil data hulu
+        run: npm run fetch
+
+      - name: Impor ulang
+        run: npm run import
+
+      - name: Validasi
+        run: npm run validate
+
+      - name: Periksa perubahan
+        id: diff
+        run: |
+          if git diff --quiet -- data/; then
+            echo "berubah=tidak" >> "$GITHUB_OUTPUT"
+            echo "Data hulu tidak berubah."
+          else
+            echo "berubah=ya" >> "$GITHUB_OUTPUT"
+            git diff --stat -- data/ >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Buka pull request
+        if: steps.diff.outputs.berubah == 'ya'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="data/pembaruan-$(date +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add data/
+          git commit -m "data: perbarui dari sumber hulu $(date +%Y-%m-%d)"
+          git push --set-upstream origin "$BRANCH"
+
+          # Jangan membuat PR kedua bila yang lama masih terbuka.
+          if [ -z "$(gh pr list --head "$BRANCH" --json number --jq '.[].number')" ]; then
+            gh pr create \
+              --title "data: perbarui dari sumber hulu $(date +%Y-%m-%d)" \
+              --body "Pembaruan otomatis dari sumber hulu. Periksa selisihnya sebelum digabungkan, terutama bila ada wilayah yang hilang atau berganti nama." \
+              --base main \
+              --head "$BRANCH"
+          fi

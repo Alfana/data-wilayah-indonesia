@@ -1,0 +1,37 @@
+{
+  "legal_basis": {
+    "number": "Keputusan Menteri Dalam Negeri Nomor 300.2.2-2430 Tahun 2025",
+    "about": "Perubahan atas Keputusan Menteri Dalam Negeri Nomor 300.2.2-2138 Tahun 2025 tentang Pemberian dan Pemutakhiran Kode, Data Wilayah Administrasi Pemerintahan, dan Pulau",
+    "enacted_on": "2025-06-23",
+    "supersedes": [
+      "Keputusan Menteri Dalam Negeri Nomor 300.2.2-2138 Tahun 2025",
+      "Keputusan Menteri Dalam Negeri Nomor 100.1.1-6117 Tahun 2022"
+    ]
+  },
+  "sources": [
+    {
+      "name": "cahyadsn/wilayah",
+      "url": "https://github.com/cahyadsn/wilayah",
+      "license": "MIT",
+      "used_for": "kode dan nama wilayah, titik koordinat, ibu kota, elevasi, zona waktu, luas, jumlah penduduk"
+    },
+    {
+      "name": "Direktorat Jenderal Bina Administrasi Kewilayahan, Kementerian Dalam Negeri",
+      "url": "https://ditjenbinaadwil.kemendagri.go.id",
+      "license": "Dokumen publik",
+      "used_for": "dasar hukum kode wilayah administrasi pemerintahan"
+    },
+    {
+      "name": "Badan Informasi Geospasial",
+      "url": "https://tanahair.indonesia.go.id",
+      "license": "Dokumen publik",
+      "used_for": "luas wilayah dan data geospasial di sumber hulu"
+    },
+    {
+      "name": "Direktorat Jenderal Kependudukan dan Pencatatan Sipil",
+      "url": "https://dukcapil.kemendagri.go.id",
+      "license": "Dokumen publik",
+      "used_for": "jumlah penduduk di sumber hulu"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+name: Validasi dan terbitkan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Setiap Senin pukul 01:00 UTC, memeriksa apakah data hulu berubah.
+    - cron: '0 1 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validasi data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Periksa keutuhan data
+        run: npm run validate
+
+      - name: Bangun API statis
+        run: npm run build
+
+      - name: Ringkasan
+        run: |
+          {
+            echo '### Hasil build'
+            echo ''
+            echo '| Keterangan | Jumlah |'
+            echo '| --- | ---: |'
+            node -e "
+              const m = require('./dist/api/meta.json');
+              const f = (n) => n.toLocaleString('id-ID');
+              console.log('| Provinsi | ' + f(m.counts.provinces) + ' |');
+              console.log('| Kabupaten/kota | ' + f(m.counts.regencies) + ' |');
+              console.log('| Kecamatan | ' + f(m.counts.districts) + ' |');
+              console.log('| Desa/kelurahan | ' + f(m.counts.villages) + ' |');
+            "
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Unggah artefak Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Terbitkan ke GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

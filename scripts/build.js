@@ -1,0 +1,307 @@
+'use strict';
+
+/**
+ * Membangun API statis dan berkas unduhan dari CSV di folder data/.
+ *
+ * Jalankan: npm run build
+ *
+ * Hasilnya di folder dist/, siap disajikan apa adanya oleh GitHub Pages,
+ * Netlify, Cloudflare Pages, nginx, atau server berkas statis mana pun.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const csv = require('./lib/csv');
+
+const ROOT = path.join(__dirname, '..');
+const DATA = path.join(ROOT, 'data');
+const DIST = path.join(ROOT, 'dist');
+const API = path.join(DIST, 'api');
+const DOWNLOAD = path.join(DIST, 'download');
+
+const pkg = require(path.join(ROOT, 'package.json'));
+const sources = require(path.join(ROOT, 'data', 'sources.json'));
+
+function readCsv(name) {
+  return csv.parse(fs.readFileSync(path.join(DATA, name), 'utf8'));
+}
+
+function writeJson(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value), 'utf8');
+}
+
+function num(value) {
+  if (value === '' || value === undefined || value === null) return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? null : n;
+}
+
+function main() {
+  const started = Date.now();
+  fs.rmSync(DIST, { recursive: true, force: true });
+
+  const provinces = readCsv('provinces.csv');
+  const regencies = readCsv('regencies.csv');
+  const districts = readCsv('districts.csv');
+  const villages = readCsv('villages.csv');
+  const metaRows = readCsv('meta.csv');
+
+  const metaByCode = new Map(metaRows.map((row) => [row.code, row]));
+
+  // ---------------------------------------------------------------- bentuk
+  const shapeMeta = (code) => {
+    const m = metaByCode.get(code);
+    if (!m) return {};
+    return {
+      capital: m.capital || null,
+      latitude: num(m.latitude),
+      longitude: num(m.longitude),
+      elevation_m: num(m.elevation_m),
+      timezone_utc_offset: num(m.timezone_utc_offset),
+      area_km2: num(m.area_km2),
+      population: num(m.population),
+    };
+  };
+
+  const province = (row) => ({ id: row.id, code: row.code, name: row.name });
+  const regency = (row) => ({
+    id: row.id,
+    code: row.code,
+    province_id: row.province_id,
+    province_code: row.province_code,
+    name: row.name,
+    type: row.type,
+  });
+  const district = (row) => ({
+    id: row.id,
+    code: row.code,
+    regency_id: row.regency_id,
+    regency_code: row.regency_code,
+    name: row.name,
+  });
+  const village = (row) => ({
+    id: row.id,
+    code: row.code,
+    district_id: row.district_id,
+    district_code: row.district_code,
+    name: row.name,
+    type: row.type,
+  });
+
+  // ------------------------------------------------------------ indeks anak
+  const groupBy = (rows, key) => {
+    const map = new Map();
+    for (const row of rows) {
+      const k = row[key];
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(row);
+    }
+    return map;
+  };
+
+  const regenciesByProvince = groupBy(regencies, 'province_id');
+  const districtsByRegency = groupBy(districts, 'regency_id');
+  const villagesByDistrict = groupBy(villages, 'district_id');
+
+  // -------------------------------------------------------------- daftar
+  console.log('Menulis daftar ...');
+  writeJson(path.join(API, 'provinces.json'), provinces.map(province));
+  writeJson(path.join(API, 'regencies.json'), regencies.map(regency));
+  writeJson(path.join(API, 'districts.json'), districts.map(district));
+
+  for (const [provinceId, rows] of regenciesByProvince)
+    writeJson(path.join(API, 'regencies', `${provinceId}.json`), rows.map(regency));
+  for (const [regencyId, rows] of districtsByRegency)
+    writeJson(path.join(API, 'districts', `${regencyId}.json`), rows.map(district));
+  for (const [districtId, rows] of villagesByDistrict)
+    writeJson(path.join(API, 'villages', `${districtId}.json`), rows.map(village));
+
+  // -------------------------------------------------------------- detail
+  console.log('Menulis detail ...');
+  for (const row of provinces) {
+    const children = regenciesByProvince.get(row.id) ?? [];
+    writeJson(path.join(API, 'province', `${row.id}.json`), {
+      ...province(row),
+      ...shapeMeta(row.code),
+      regencies_count: children.length,
+    });
+  }
+
+  for (const row of regencies) {
+    const children = districtsByRegency.get(row.id) ?? [];
+    writeJson(path.join(API, 'regency', `${row.id}.json`), {
+      ...regency(row),
+      ...shapeMeta(row.code),
+      districts_count: children.length,
+    });
+  }
+
+  for (const row of districts) {
+    const children = villagesByDistrict.get(row.id) ?? [];
+    writeJson(path.join(API, 'district', `${row.id}.json`), {
+      ...district(row),
+      villages_count: children.length,
+    });
+  }
+
+  for (const row of villages)
+    writeJson(path.join(API, 'village', `${row.id}.json`), village(row));
+
+  // ------------------------------------------------------ indeks pencarian
+  console.log('Menulis indeks pencarian ...');
+  const searchIndex = [
+    ...provinces.map((r) => [r.id, r.name, 1]),
+    ...regencies.map((r) => [r.id, r.name, 2]),
+    ...districts.map((r) => [r.id, r.name, 3]),
+  ];
+  writeJson(path.join(API, 'search-index.json'), {
+    fields: ['id', 'name', 'level'],
+    levels: { 1: 'province', 2: 'regency', 3: 'district' },
+    note: 'Desa/kelurahan tidak disertakan agar berkas tetap ringan. Unduh download/villages.json bila perlu.',
+    rows: searchIndex,
+  });
+
+  // --------------------------------------------------------------- unduhan
+  console.log('Menulis berkas unduhan ...');
+  const sets = {
+    provinces: { rows: provinces, shape: province },
+    regencies: { rows: regencies, shape: regency },
+    districts: { rows: districts, shape: district },
+    villages: { rows: villages, shape: village },
+  };
+
+  for (const [name, { rows, shape }] of Object.entries(sets)) {
+    writeJson(path.join(DOWNLOAD, `${name}.json`), rows.map(shape));
+    fs.copyFileSync(path.join(DATA, `${name}.csv`), path.join(DOWNLOAD, `${name}.csv`));
+  }
+  fs.copyFileSync(path.join(DATA, 'meta.csv'), path.join(DOWNLOAD, 'meta.csv'));
+
+  // Satu berkas bersarang untuk yang ingin memuat semuanya sekaligus.
+  writeJson(
+    path.join(DOWNLOAD, 'nested.json'),
+    provinces.map((p) => ({
+      ...province(p),
+      regencies: (regenciesByProvince.get(p.id) ?? []).map((r) => ({
+        ...regency(r),
+        districts: (districtsByRegency.get(r.id) ?? []).map((d) => ({
+          ...district(d),
+          villages: (villagesByDistrict.get(d.id) ?? []).map(village),
+        })),
+      })),
+    }))
+  );
+
+  fs.writeFileSync(path.join(DOWNLOAD, 'wilayah.sql'), buildSql({ provinces, regencies, districts, villages }), 'utf8');
+
+  // ------------------------------------------------------------------ meta
+  const info = {
+    name: pkg.name,
+    version: pkg.version,
+    generated_at: new Date().toISOString(),
+    legal_basis: sources.legal_basis,
+    counts: {
+      provinces: provinces.length,
+      regencies: regencies.length,
+      regencies_kabupaten: regencies.filter((r) => r.type === 'KABUPATEN').length,
+      regencies_kota: regencies.filter((r) => r.type === 'KOTA').length,
+      districts: districts.length,
+      villages: villages.length,
+      villages_desa: villages.filter((v) => v.type === 'DESA').length,
+      villages_kelurahan: villages.filter((v) => v.type === 'KELURAHAN').length,
+    },
+    sources: sources.sources,
+  };
+  writeJson(path.join(API, 'meta.json'), info);
+
+  // ------------------------------------------------------------- halaman
+  const docs = path.join(ROOT, 'public');
+  if (fs.existsSync(docs)) {
+    for (const file of fs.readdirSync(docs))
+      fs.copyFileSync(path.join(docs, file), path.join(DIST, file));
+  }
+  fs.writeFileSync(path.join(DIST, '.nojekyll'), '', 'utf8');
+
+  const files = countFiles(DIST);
+  console.log(
+    `\nSelesai dalam ${((Date.now() - started) / 1000).toFixed(1)} detik — ${files.toLocaleString('id-ID')} berkas di dist/`
+  );
+}
+
+function buildSql({ provinces, regencies, districts, villages }) {
+  const esc = (s) => String(s).replace(/'/g, "''");
+  const lines = [
+    '-- Data wilayah administrasi Indonesia',
+    `-- Dibangkitkan ${new Date().toISOString()}`,
+    '-- Kompatibel dengan MySQL, MariaDB, PostgreSQL, dan SQLite.',
+    '',
+    'CREATE TABLE provinces (',
+    '  id    VARCHAR(2)  NOT NULL PRIMARY KEY,',
+    '  code  VARCHAR(2)  NOT NULL,',
+    '  name  VARCHAR(100) NOT NULL',
+    ');',
+    '',
+    'CREATE TABLE regencies (',
+    '  id          VARCHAR(4)  NOT NULL PRIMARY KEY,',
+    '  code        VARCHAR(5)  NOT NULL,',
+    '  province_id VARCHAR(2)  NOT NULL,',
+    '  name        VARCHAR(100) NOT NULL,',
+    '  type        VARCHAR(10) NOT NULL',
+    ');',
+    '',
+    'CREATE TABLE districts (',
+    '  id         VARCHAR(7)  NOT NULL PRIMARY KEY,',
+    '  code       VARCHAR(8)  NOT NULL,',
+    '  regency_id VARCHAR(4)  NOT NULL,',
+    '  name       VARCHAR(100) NOT NULL',
+    ');',
+    '',
+    'CREATE TABLE villages (',
+    '  id          VARCHAR(10) NOT NULL PRIMARY KEY,',
+    '  code        VARCHAR(13) NOT NULL,',
+    '  district_id VARCHAR(7)  NOT NULL,',
+    '  name        VARCHAR(100) NOT NULL,',
+    '  type        VARCHAR(10) NOT NULL',
+    ');',
+    '',
+  ];
+
+  const insert = (table, columns, rows, pick) => {
+    lines.push(`-- ${rows.length} baris`);
+    const chunk = 500;
+    for (let i = 0; i < rows.length; i += chunk) {
+      const slice = rows.slice(i, i + chunk);
+      lines.push(`INSERT INTO ${table} (${columns.join(', ')}) VALUES`);
+      lines.push(
+        slice
+          .map((row) => '(' + pick(row).map((v) => `'${esc(v)}'`).join(',') + ')')
+          .join(',\n') + ';'
+      );
+    }
+    lines.push('');
+  };
+
+  insert('provinces', ['id', 'code', 'name'], provinces, (r) => [r.id, r.code, r.name]);
+  insert('regencies', ['id', 'code', 'province_id', 'name', 'type'], regencies, (r) => [
+    r.id, r.code, r.province_id, r.name, r.type,
+  ]);
+  insert('districts', ['id', 'code', 'regency_id', 'name'], districts, (r) => [
+    r.id, r.code, r.regency_id, r.name,
+  ]);
+  insert('villages', ['id', 'code', 'district_id', 'name', 'type'], villages, (r) => [
+    r.id, r.code, r.district_id, r.name, r.type,
+  ]);
+
+  return lines.join('\n');
+}
+
+function countFiles(dir) {
+  let total = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) total += countFiles(path.join(dir, entry.name));
+    else total++;
+  }
+  return total;
+}
+
+main();

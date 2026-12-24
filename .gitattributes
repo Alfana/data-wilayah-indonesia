@@ -1,0 +1,9 @@
+# Akhir baris LF di repositori, apa pun sistem operasi penyuntingnya.
+* text=auto eol=lf
+
+*.csv  text eol=lf
+*.json text eol=lf
+*.sql  text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.svg  text eol=lf

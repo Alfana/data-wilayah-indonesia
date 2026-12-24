@@ -1,0 +1,42 @@
+{
+  "note": "Perubahan yang diterapkan atas data hulu saat impor. Daftar ini dibangkitkan ulang setiap kali \"npm run import\" dijalankan.",
+  "generated_at": "2026-12-24T03:54:53.399Z",
+  "count": 5,
+  "corrections": [
+    {
+      "code": "31.72",
+      "field": "name",
+      "from": "Kota Administrasi Jakarta Utara ",
+      "to": "Kota Administrasi Jakarta Utara",
+      "reason": "spasi berlebih dirapikan"
+    },
+    {
+      "code": "52.02.10.2004",
+      "field": "name",
+      "from": "Jurang Jaler ",
+      "to": "Jurang Jaler",
+      "reason": "spasi berlebih dirapikan"
+    },
+    {
+      "code": "63.04.04.2011",
+      "field": "name",
+      "from": "Sungai Punggu Baru ",
+      "to": "Sungai Punggu Baru",
+      "reason": "spasi berlebih dirapikan"
+    },
+    {
+      "code": "64.07.12.2012",
+      "field": "name",
+      "from": "Jambuk Makmur ",
+      "to": "Jambuk Makmur",
+      "reason": "spasi berlebih dirapikan"
+    },
+    {
+      "code": "64.07.12.2016",
+      "field": "name",
+      "from": "Bukit Harapan ",
+      "to": "Bukit Harapan",
+      "reason": "spasi berlebih dirapikan"
+    }
+  ]
+}

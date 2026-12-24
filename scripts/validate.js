@@ -1,0 +1,159 @@
+'use strict';
+
+/**
+ * Memeriksa keutuhan data di folder data/.
+ *
+ * Jalankan: npm run validate
+ *
+ * Keluar dengan kode 1 bila ada kesalahan, sehingga aman dipakai di CI.
+ * Peringatan tidak menggagalkan, tetapi tetap dicetak.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const csv = require('./lib/csv');
+
+const DATA = path.join(__dirname, '..', 'data');
+
+const errors = [];
+const warnings = [];
+
+const fail = (msg) => errors.push(msg);
+const warn = (msg) => warnings.push(msg);
+
+function readCsv(name) {
+  return csv.parse(fs.readFileSync(path.join(DATA, name), 'utf8'));
+}
+
+/** Memastikan tidak ada kode ganda. */
+function checkUnique(rows, name) {
+  const seen = new Set();
+  for (const row of rows) {
+    if (seen.has(row.code)) fail(`${name}: kode ganda ${row.code}`);
+    seen.add(row.code);
+  }
+}
+
+/** Memastikan id adalah kode tanpa titik. */
+function checkIdMatchesCode(rows, name) {
+  for (const row of rows) {
+    const expected = row.code.replace(/\./g, '');
+    if (row.id !== expected)
+      fail(`${name}: id ${row.id} tidak sesuai kode ${row.code}, seharusnya ${expected}`);
+  }
+}
+
+/** Memastikan setiap baris punya induk yang benar-benar ada. */
+function checkParent(rows, name, parentKey, parents, parentName) {
+  const known = new Set(parents.map((p) => p.code));
+  for (const row of rows) {
+    const parent = row[parentKey];
+    if (!known.has(parent))
+      fail(`${name}: ${row.code} menunjuk ${parentName} ${parent} yang tidak ada`);
+    if (!row.code.startsWith(parent + '.'))
+      fail(`${name}: kode ${row.code} tidak bersarang di bawah ${parent}`);
+  }
+}
+
+/** Memastikan tidak ada induk yang kosong tanpa anak. */
+function checkNoOrphanParents(parents, children, key, parentName, childName) {
+  const withChildren = new Set(children.map((c) => c[key]));
+  for (const parent of parents) {
+    if (!withChildren.has(parent.code))
+      warn(`${parentName} ${parent.code} (${parent.name}) tidak punya ${childName}`);
+  }
+}
+
+function checkNames(rows, name) {
+  for (const row of rows) {
+    if (row.name.trim() === '') fail(`${name}: ${row.code} tidak punya nama`);
+    if (row.name !== row.name.trim())
+      fail(`${name}: nama ${row.code} punya spasi di tepi`);
+    if (/\s{2,}/.test(row.name))
+      warn(`${name}: nama ${row.code} punya spasi ganda — "${row.name}"`);
+  }
+}
+
+function main() {
+  const provinces = readCsv('provinces.csv');
+  const regencies = readCsv('regencies.csv');
+  const districts = readCsv('districts.csv');
+  const villages = readCsv('villages.csv');
+  const meta = readCsv('meta.csv');
+
+  for (const [rows, name] of [
+    [provinces, 'provinces'],
+    [regencies, 'regencies'],
+    [districts, 'districts'],
+    [villages, 'villages'],
+  ]) {
+    checkUnique(rows, name);
+    checkIdMatchesCode(rows, name);
+    checkNames(rows, name);
+  }
+
+  checkParent(regencies, 'regencies', 'province_code', provinces, 'provinsi');
+  checkParent(districts, 'districts', 'regency_code', regencies, 'kabupaten/kota');
+  checkParent(villages, 'villages', 'district_code', districts, 'kecamatan');
+
+  checkNoOrphanParents(provinces, regencies, 'province_code', 'Provinsi', 'kabupaten/kota');
+  checkNoOrphanParents(regencies, districts, 'regency_code', 'Kabupaten/kota', 'kecamatan');
+  checkNoOrphanParents(districts, villages, 'district_code', 'Kecamatan', 'desa/kelurahan');
+
+  // Tipe kabupaten/kota harus sesuai awalan namanya.
+  for (const row of regencies) {
+    const expected = /^kota\b/i.test(row.name) ? 'KOTA' : 'KABUPATEN';
+    if (row.type !== expected)
+      fail(`regencies: ${row.code} bertipe ${row.type}, nama "${row.name}" menunjukkan ${expected}`);
+  }
+
+  // Tipe desa/kelurahan harus sesuai digit pertama kode urut.
+  for (const row of villages) {
+    const serial = row.code.slice(row.code.lastIndexOf('.') + 1);
+    const expected = serial.startsWith('1') ? 'KELURAHAN' : 'DESA';
+    if (row.type !== expected)
+      fail(`villages: ${row.code} bertipe ${row.type}, kode urut ${serial} menunjukkan ${expected}`);
+  }
+
+  // Metadata hanya untuk provinsi dan kabupaten/kota.
+  const level12 = new Set([...provinces, ...regencies].map((r) => r.code));
+  for (const row of meta) {
+    if (!level12.has(row.code))
+      fail(`meta: kode ${row.code} bukan provinsi maupun kabupaten/kota`);
+    const lat = Number(row.latitude);
+    const lng = Number(row.longitude);
+    if (row.latitude !== '' && (lat < -11 || lat > 6))
+      warn(`meta: lintang ${row.code} di luar wilayah Indonesia — ${lat}`);
+    if (row.longitude !== '' && (lng < 95 || lng > 141))
+      warn(`meta: bujur ${row.code} di luar wilayah Indonesia — ${lng}`);
+  }
+  for (const row of [...provinces, ...regencies]) {
+    if (!meta.some((m) => m.code === row.code))
+      warn(`meta: ${row.code} (${row.name}) belum punya metadata`);
+  }
+
+  // Ringkasan
+  console.log('Jumlah baris');
+  console.log(`  provinsi          ${provinces.length.toLocaleString('id-ID').padStart(7)}`);
+  console.log(`  kabupaten/kota    ${regencies.length.toLocaleString('id-ID').padStart(7)}`);
+  console.log(`  kecamatan         ${districts.length.toLocaleString('id-ID').padStart(7)}`);
+  console.log(`  desa/kelurahan    ${villages.length.toLocaleString('id-ID').padStart(7)}`);
+  console.log(`  metadata          ${meta.length.toLocaleString('id-ID').padStart(7)}`);
+
+  if (warnings.length) {
+    console.log(`\n${warnings.length} peringatan`);
+    for (const w of warnings.slice(0, 40)) console.log(`  ! ${w}`);
+    if (warnings.length > 40) console.log(`  ... dan ${warnings.length - 40} lainnya`);
+  }
+
+  if (errors.length) {
+    console.error(`\n${errors.length} kesalahan`);
+    for (const e of errors.slice(0, 40)) console.error(`  x ${e}`);
+    if (errors.length > 40) console.error(`  ... dan ${errors.length - 40} lainnya`);
+    process.exit(1);
+  }
+
+  console.log('\nSemua pemeriksaan lolos.');
+}
+
+main();

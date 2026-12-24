@@ -1,0 +1,10 @@
+# Dump SQL hulu, diunduh ulang dengan "npm run fetch"
+.cache/
+
+# Hasil build, dibangkitkan ulang dengan "npm run build"
+dist/
+
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
