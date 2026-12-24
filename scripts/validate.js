@@ -140,12 +140,34 @@ function main() {
 
   // Ibu kota ikut diekspor ke CSV dan JSON, jadi diperiksa dengan aturan
   // yang sama seperti nama wilayah.
+  const NUMERIC = /^-?\d+(\.\d+)?$/;
+  const NUMERIC_COLUMNS = [
+    'latitude',
+    'longitude',
+    'elevation_m',
+    'timezone_utc_offset',
+    'area_km2',
+    'population',
+  ];
+
   for (const row of meta) {
+    checkIdMatchesCode([row], 'meta');
+
+    // Kolom angka pun berakhir di CSV, jadi nilai bukan angka di sana sama
+    // berbahayanya dengan nama yang diawali tanda sama dengan.
+    for (const column of NUMERIC_COLUMNS) {
+      const value = row[column];
+      if (value !== '' && !NUMERIC.test(value))
+        fail(`meta: ${column} pada ${row.code} bukan angka — "${value}"`);
+    }
+
     if (row.capital === '') continue;
     if (/[<>&\\]/.test(row.capital) || /[\u0000-\u001f\u007f]/.test(row.capital))
       fail(`meta: ibu kota ${row.code} memuat karakter terlarang — "${row.capital}"`);
     if (FORMULA_PREFIX.test(row.capital))
       fail(`meta: ibu kota ${row.code} diawali karakter rumus — "${row.capital}"`);
+    if (!NAME_ALLOWED.test(row.capital))
+      fail(`meta: ibu kota ${row.code} memuat karakter tak dikenal — "${row.capital}"`);
   }
 
   checkParent(regencies, 'regencies', 'province_code', provinces, 'provinsi');
