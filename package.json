@@ -27,6 +27,7 @@
     "build": "node scripts/build.js",
     "validate": "node scripts/validate.js",
     "serve": "node scripts/serve.js",
-    "all": "npm run import && npm run validate && npm run build"
+    "all": "npm run fetch && npm run import && npm run changes && npm run validate && npm run build",
+    "changes": "node scripts/changes.js"
   }
 }

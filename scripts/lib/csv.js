@@ -146,6 +146,15 @@ const HEADERS = {
     'area_km2',
     'notes',
   ],
+  'changes.csv': [
+    'old_code',
+    'old_name',
+    'status',
+    'new_code',
+    'new_name',
+    'confidence',
+    'note',
+  ],
   'meta.csv': [
     'code',
     'id',

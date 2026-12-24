@@ -80,6 +80,7 @@ function main() {
   const districts = readCsv('districts.csv');
   const villages = readCsv('villages.csv');
   const islands = readCsv('islands.csv');
+  const changes = readCsv('changes.csv');
   const metaRows = readCsv('meta.csv');
 
   const metaByCode = new Map(metaRows.map((row) => [row.code, row]));
@@ -213,6 +214,30 @@ function main() {
   for (const row of villages)
     writeJson(path.join(API, 'village', `${safeId(row.id, 'village/')}.json`), village(row));
 
+  // ------------------------------------------------- pemetaan kode lama
+  const change = (row) => ({
+    old_code: row.old_code === '' ? null : row.old_code,
+    old_name: row.old_name === '' ? null : row.old_name,
+    status: row.status,
+    new_code: row.new_code === '' ? null : row.new_code,
+    new_id: row.new_code === '' ? null : row.new_code.replace(/\./g, ''),
+    new_name: row.new_name === '' ? null : row.new_name,
+    confidence: row.confidence,
+    note: row.note === '' ? null : row.note,
+  });
+  writeJson(path.join(API, 'changes.json'), {
+    note:
+      'Pemetaan kode wilayah 2022 ke kode yang berlaku sekarang. Baris yang tidak berubah sama sekali tidak dicantumkan. Baris berconfidence by_name dicocokkan lewat nama, bukan lewat dokumen resmi — periksa sendiri sebelum dipakai untuk migrasi.',
+    rows: changes.map(change),
+  });
+  for (const row of changes) {
+    if (row.old_code === '') continue;
+    writeJson(
+      path.join(API, 'change', `${safeId(row.old_code.replace(/\./g, ''), 'change/')}.json`),
+      change(row)
+    );
+  }
+
   writeJson(path.join(API, 'islands.json'), islands.map(island));
   for (const [provinceId, rows] of islandsByProvince)
     writeJson(
@@ -257,6 +282,8 @@ function main() {
     writeCsv(`${name}.csv`, rows);
   }
   writeCsv('meta.csv', metaRows);
+  writeCsv('changes.csv', changes);
+  writeJson(path.join(DOWNLOAD, 'changes.json'), changes.map(change));
 
   // Satu berkas bersarang untuk yang ingin memuat semuanya sekaligus.
   writeJson(
@@ -298,6 +325,7 @@ function main() {
       islands: islands.length,
       islands_inhabited: islands.filter((i) => i.status === 'BERPENGHUNI').length,
       islands_uninhabited: islands.filter((i) => i.status === 'TIDAK BERPENGHUNI').length,
+      changes_from_2022: changes.length,
     },
     sources: sources.sources,
   };

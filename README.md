@@ -65,6 +65,8 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
 | --- | --- |
 | `api/search-index.json` | indeks ringkas provinsi, kabupaten/kota, dan kecamatan untuk pencarian di sisi klien |
 | `api/meta.json` | versi data, dasar hukum, jumlah baris, dan daftar sumber |
+| `api/changes.json` | seluruh perubahan kode 2022 ke kode sekarang |
+| `api/change/{oldId}.json` | nasib satu kode lama: diganti nama, pindah kode, atau dihapus |
 
 ## Bentuk data
 
@@ -142,8 +144,44 @@ PPKT, yaitu Pulau Kecil Terluar.
 | `download/villages.csv` · `.json` | desa/kelurahan, berikut kode pos |
 | `download/islands.csv` · `.json` | pulau |
 | `download/meta.csv` | ibu kota, koordinat, elevasi, zona waktu, luas, penduduk |
+| `download/changes.csv` · `.json` | pemetaan kode 2022 ke kode sekarang |
 | `download/nested.json` | seluruh hierarki dalam satu berkas bersarang |
 | `download/wilayah.sql` | skema dan isi tabel untuk MySQL, MariaDB, PostgreSQL, atau SQLite |
+
+## Migrasi dari kode 2022
+
+Basis data yang masih memakai kode Kepmendagri 2022 bisa dipetakan ke kode
+yang berlaku sekarang lewat `api/changes.json` atau `download/changes.csv`.
+Baris yang tidak berubah sama sekali tidak dicantumkan.
+
+| Status | Jumlah | Arti |
+| --- | ---: | --- |
+| tidak dicantumkan | 82.226 | kode dan nama sama persis, tidak perlu tindakan |
+| `reformatted` | 587 | hanya cara penulisannya berubah, misalnya `KAB. ACEH SELATAN` menjadi `Kabupaten Aceh Selatan` |
+| `renamed` | 2.104 | kode tetap, nama benar-benar diganti |
+| `moved` | 6.104 | kode berganti, wilayahnya sama |
+| `removed` | 260 | tidak ada lagi penerusnya di data sekarang |
+| `added` | 578 | wilayah baru, tidak ada pada 2022 |
+
+Kolom `confidence` menentukan seberapa jauh baris itu boleh dipercaya:
+
+- `exact` berarti kesimpulannya diambil dari kode itu sendiri, bukan dugaan.
+- `by_name` berarti kode lama dan kode baru dipasangkan karena namanya sama,
+  bukan karena ada dokumen resmi yang menyatakannya. **Periksa sendiri sebelum
+  dipakai untuk migrasi data produksi.**
+
+Sebagian besar baris `moved` berasal dari pemekaran Papua, saat 26 kabupaten
+dan kota berpindah dari Papua dan Papua Barat ke Papua Selatan, Papua Tengah,
+Papua Pegunungan, dan Papua Barat Daya. Kecamatan dan desa di bawahnya ikut
+berpindah, dan dipetakan bertingkat mengikuti induknya.
+
+Pencocokan lewat nama hanya diterima bila namanya unik pada tingkat itu.
+Lintas provinsi hanya diizinkan menuju provinsi hasil pemekaran, supaya satu
+nama desa yang kebetulan unik tidak dipasangkan ke ujung Indonesia yang lain.
+
+Contoh: tiga desa di Kabupaten Karo yang terdampak erupsi Sinabung —
+Sukameriah, Simacem, dan Bekerah — berpindah kecamatan, sehingga kodenya
+berubah meski desanya tetap ada.
 
 ## Menjalankan sendiri
 
@@ -155,12 +193,13 @@ cd data-wilayah-indonesia
 
 npm run fetch     # unduh dump SQL hulu ke .cache/
 npm run import    # ubah menjadi CSV terkurasi di data/
+npm run changes   # bandingkan dengan kode 2022, tulis data/changes.csv
 npm run validate  # periksa keutuhan data
 npm run build     # bangkitkan dist/
 npm run serve     # coba di http://localhost:8080
 ```
 
-`npm run all` menjalankan impor, validasi, dan build sekaligus.
+`npm run all` menjalankan unduh, impor, pemetaan kode, validasi, dan build sekaligus.
 
 Folder `data/` berisi CSV yang dirawat dan ikut masuk repositori. Folder `.cache/` dan `dist/` dibangkitkan ulang, jadi keduanya diabaikan Git.
 

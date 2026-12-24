@@ -31,6 +31,9 @@ jobs:
       - name: Impor ulang
         run: npm run import
 
+      - name: Petakan ulang kode 2022
+        run: npm run changes
+
       - name: Validasi
         run: npm run validate
 

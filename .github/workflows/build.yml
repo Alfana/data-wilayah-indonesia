@@ -48,6 +48,8 @@ jobs:
               console.log('| Kabupaten/kota | ' + f(m.counts.regencies) + ' |');
               console.log('| Kecamatan | ' + f(m.counts.districts) + ' |');
               console.log('| Desa/kelurahan | ' + f(m.counts.villages) + ' |');
+              console.log('| Pulau | ' + f(m.counts.islands) + ' |');
+              console.log('| Perubahan kode sejak 2022 | ' + f(m.counts.changes_from_2022) + ' |');
             "
           } >> "$GITHUB_STEP_SUMMARY"
 

@@ -156,6 +156,7 @@ function main() {
   const villages = readCsv('villages.csv');
   const islands = readCsv('islands.csv');
   const meta = readCsv('meta.csv');
+  const changes = readCsv('changes.csv');
 
   for (const [rows, name, parts] of [
     [provinces, 'provinces', 1],
@@ -241,10 +242,50 @@ function main() {
       fail(`villages: kode pos ${row.code} tidak berupa lima angka — "${row.postal_code}"`);
   }
 
+  // Pemetaan kode lama ke kode baru. Kode lama sengaja tidak dicocokkan ke
+  // data sekarang: banyak di antaranya memang sudah tidak berlaku.
+  const STATUS = new Set(['reformatted', 'renamed', 'moved', 'removed', 'added']);
+  const CONFIDENCE = new Set(['exact', 'by_name']);
+  const kodeBaru = new Set([...provinces, ...regencies, ...districts, ...villages].map((r) => r.code));
+  const sudah = new Set();
+  for (const row of changes) {
+    if (!STATUS.has(row.status))
+      fail(`changes: status tidak dikenal pada ${row.old_code || row.new_code} — "${row.status}"`);
+    if (!CONFIDENCE.has(row.confidence))
+      fail(`changes: confidence tidak dikenal pada ${row.old_code} — "${row.confidence}"`);
+    if (row.status === 'removed') {
+      if (row.new_code !== '')
+        fail(`changes: ${row.old_code} berstatus removed tetapi punya kode baru`);
+    } else if (!kodeBaru.has(row.new_code)) {
+      fail(`changes: ${row.old_code || '(baru)'} menunjuk kode ${row.new_code} yang tidak ada`);
+    }
+    if (row.status !== 'added' && !CODE_PATTERN.test(row.old_code))
+      fail(`changes: kode lama ${row.old_code} tidak sesuai pola`);
+    // Satu kode baru tidak boleh menjadi penerus dua kode lama sekaligus.
+    if (row.new_code !== '') {
+      if (sudah.has(row.new_code))
+        fail(`changes: kode ${row.new_code} dipakai sebagai penerus lebih dari sekali`);
+      sudah.add(row.new_code);
+    }
+  }
+
   checkParent(regencies, 'regencies', 'province_code', provinces, 'provinsi');
   checkParent(districts, 'districts', 'regency_code', regencies, 'kabupaten/kota');
   checkParent(villages, 'villages', 'district_code', districts, 'kecamatan');
   checkParent(islands, 'islands', 'province_code', provinces, 'provinsi');
+  // Kedua kolom kabupaten/kota harus sama-sama terisi atau sama-sama kosong,
+  // dan hanya boleh kosong bila bagian kabupaten pada kodenya memang "00".
+  // Tanpa ini, satu kolom yang kosong sendirian akan melewati pemeriksaan
+  // induk di bawah tanpa pernah diperiksa.
+  for (const row of islands) {
+    if ((row.regency_code === '') !== (row.regency_id === ''))
+      fail(`islands: ${row.code} punya kolom kabupaten/kota yang tidak sepadan`);
+    const bagian = row.code.split('.')[1];
+    if ((row.regency_code === '') !== (bagian === '00'))
+      fail(
+        `islands: ${row.code} berkabupaten "${row.regency_code}" tetapi bagian kode kabupaten "${bagian}"`
+      );
+  }
   // Pulau yang tercatat hanya di tingkat provinsi tidak punya kabupaten/kota,
   // jadi hanya yang terisi yang dicocokkan.
   checkParent(
@@ -299,6 +340,7 @@ function main() {
   console.log(`  desa/kelurahan    ${villages.length.toLocaleString('id-ID').padStart(7)}`);
   console.log(`  pulau             ${islands.length.toLocaleString('id-ID').padStart(7)}`);
   console.log(`  metadata          ${meta.length.toLocaleString('id-ID').padStart(7)}`);
+  console.log(`  perubahan kode    ${changes.length.toLocaleString('id-ID').padStart(7)}`);
 
   if (warnings.length) {
     console.log(`\n${warnings.length} peringatan`);
