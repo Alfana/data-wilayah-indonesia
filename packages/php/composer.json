@@ -1,0 +1,31 @@
+{
+  "name": "alfana/wilayah-indonesia",
+  "description": "Data wilayah administrasi Indonesia tanpa jaringan: 38 provinsi, 514 kabupaten/kota, 7.285 kecamatan, 83.762 desa/kelurahan berikut kode pos, dan 17.374 pulau. Sesuai Kepmendagri 300.2.2-2430 Tahun 2025.",
+  "keywords": ["indonesia", "wilayah", "provinsi", "kabupaten", "kecamatan", "kelurahan", "desa", "kodepos", "pulau", "laravel"],
+  "homepage": "https://alfana.github.io/data-wilayah-indonesia/",
+  "license": "MIT",
+  "require": {
+    "php": "^8.1"
+  },
+  "require-dev": {
+    "orchestra/testbench": "^8.0 || ^9.0 || ^10.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Alfana\\Wilayah\\": "src/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": ["Alfana\\Wilayah\\WilayahServiceProvider"],
+      "aliases": {
+        "Wilayah": "Alfana\\Wilayah\\Facades\\Wilayah"
+      }
+    }
+  },
+  "config": {
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

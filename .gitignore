@@ -12,3 +12,4 @@ Thumbs.db
 # Data paket, dibangkitkan ulang dengan "npm run pack:npm"
 packages/*/data/
 packages/npm/LICENSE
+packages/php/LICENSE
