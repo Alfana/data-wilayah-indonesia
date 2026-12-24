@@ -30,6 +30,7 @@
     "all": "npm run fetch && npm run import && npm run changes && npm run boundaries && npm run validate && npm run build && npm run check-schema",
     "changes": "node scripts/changes.js",
     "boundaries": "node scripts/boundaries.js",
-    "check-schema": "node scripts/check-schema.js"
+    "check-schema": "node scripts/check-schema.js",
+    "pack:npm": "node scripts/pack-npm.js"
   }
 }
