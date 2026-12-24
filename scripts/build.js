@@ -214,6 +214,15 @@ function main() {
   for (const row of villages)
     writeJson(path.join(API, 'village', `${safeId(row.id, 'village/')}.json`), village(row));
 
+  // ------------------------------------------- spesifikasi dan skema
+  // Diterbitkan bersama data supaya alat pembangkit klien bisa menunjuk
+  // langsung ke alamat terbitan, bukan ke repositori.
+  fs.copyFileSync(path.join(ROOT, 'openapi.yaml'), path.join(DIST, 'openapi.yaml'));
+  const schemaDir = path.join(ROOT, 'schema');
+  fs.mkdirSync(path.join(DIST, 'schema'), { recursive: true });
+  for (const nama of fs.readdirSync(schemaDir))
+    fs.copyFileSync(path.join(schemaDir, nama), path.join(DIST, 'schema', nama));
+
   // ------------------------------------------------------- batas wilayah
   const boundaryDir = path.join(ROOT, 'data', 'boundaries');
   let boundaryCount = 0;

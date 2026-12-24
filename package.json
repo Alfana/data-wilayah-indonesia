@@ -1,6 +1,6 @@
 {
   "name": "data-wilayah-indonesia",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Data dan API statis wilayah administrasi Indonesia sesuai Kepmendagri terbaru: 38 provinsi, 514 kabupaten/kota, 7.285 kecamatan, 83.762 desa/kelurahan.",
   "keywords": [
     "indonesia",
@@ -27,8 +27,9 @@
     "build": "node scripts/build.js",
     "validate": "node scripts/validate.js",
     "serve": "node scripts/serve.js",
-    "all": "npm run fetch && npm run import && npm run changes && npm run boundaries && npm run validate && npm run build",
+    "all": "npm run fetch && npm run import && npm run changes && npm run boundaries && npm run validate && npm run build && npm run check-schema",
     "changes": "node scripts/changes.js",
-    "boundaries": "node scripts/boundaries.js"
+    "boundaries": "node scripts/boundaries.js",
+    "check-schema": "node scripts/check-schema.js"
   }
 }

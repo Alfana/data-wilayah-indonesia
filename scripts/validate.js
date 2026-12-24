@@ -155,12 +155,15 @@ function checkCodeFormat(rows, name, expectedParts) {
  * Batas wilayah bersifat pelengkap: bila folder data/boundaries belum ada,
  * pemeriksaan ini dilewati dan validasi tetap dianggap lolos.
  */
-function checkBoundaries(provinces, regencies) {
+function checkBoundaries(provinces, regencies, namaResmi) {
   const dir = path.join(DATA, 'boundaries');
   if (!fs.existsSync(dir)) {
     warn('boundaries: folder data/boundaries belum ada, pemeriksaan batas dilewati');
     return;
   }
+
+  const PROPERTI_SAH = new Set(['code', 'id', 'name', 'latitude', 'longitude']);
+  const angkaAtauNull = (nilai) => nilai === null || Number.isFinite(nilai);
 
   const periksaBerkas = (file, label, kodeSah) => {
     let fc;
@@ -183,6 +186,20 @@ function checkBoundaries(provinces, regencies) {
       }
       if (fitur.properties.id !== String(kode).replace(/\./g, ''))
         fail(`boundaries: ${label} punya id yang tidak sepadan dengan kode ${kode}`);
+
+      // Nama pada batas harus sama persis dengan nama di data utama, supaya
+      // peta tidak menampilkan nama yang berbeda dari daftar wilayah.
+      if (fitur.properties.name !== namaResmi.get(kode))
+        fail(
+          `boundaries: nama ${kode} tertulis "${fitur.properties.name}", sedangkan data wilayah "${namaResmi.get(kode)}"`
+        );
+
+      for (const key of Object.keys(fitur.properties)) {
+        if (!PROPERTI_SAH.has(key))
+          fail(`boundaries: ${kode} punya properti "${key}" yang tidak dikenal`);
+      }
+      if (!angkaAtauNull(fitur.properties.latitude) || !angkaAtauNull(fitur.properties.longitude))
+        fail(`boundaries: titik pusat ${kode} bukan angka`);
       if (fitur.geometry?.type !== 'MultiPolygon')
         fail(`boundaries: geometri ${kode} bertipe ${fitur.geometry?.type}, seharusnya MultiPolygon`);
 
@@ -196,10 +213,20 @@ function checkBoundaries(provinces, regencies) {
           const akhir = ring[ring.length - 1];
           if (awal[0] !== akhir[0] || awal[1] !== akhir[1])
             fail(`boundaries: cincin pada ${kode} tidak tertutup`);
-          for (const [lng, lat] of ring) {
-            if (lat < LAT_MIN || lat > LAT_MAX || lng < LNG_MIN || lng > LNG_MAX) {
+          let diLuar = false;
+          for (const titik of ring) {
+            if (!Array.isArray(titik) || titik.length !== 2) {
+              fail(`boundaries: titik pada ${kode} bukan pasangan bujur-lintang`);
+              break;
+            }
+            const [lng, lat] = titik;
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+              fail(`boundaries: titik pada ${kode} bukan angka`);
+              break;
+            }
+            if (!diLuar && (lat < LAT_MIN || lat > LAT_MAX || lng < LNG_MIN || lng > LNG_MAX)) {
               warn(`boundaries: titik ${kode} di luar wilayah Indonesia — ${lat}, ${lng}`);
-              break; // Satu peringatan per cincin sudah cukup.
+              diLuar = true; // Satu peringatan per cincin sudah cukup.
             }
           }
         }
@@ -452,7 +479,7 @@ function main() {
       warn(`meta: ${row.code} (${row.name}) belum punya metadata`);
   }
 
-  checkBoundaries(provinces, regencies);
+  checkBoundaries(provinces, regencies, namaSekarang);
 
   // Ringkasan
   console.log('Jumlah baris');

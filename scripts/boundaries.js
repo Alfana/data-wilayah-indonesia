@@ -40,7 +40,9 @@ const DIGITS = 5;
 const PROV_FILES = Array.from({ length: 8 }, (_, i) => `prov/wilayah_boundaries_prov_${i + 1}.sql`);
 
 async function download(relative) {
-  const target = path.join(CACHE, relative.replace('/', '_'));
+  // path.basename membuang bagian direktori apa pun yang terselip, sehingga
+  // nama berkas singgahan tidak bisa keluar dari folder .cache/boundaries.
+  const target = path.join(CACHE, path.basename(relative.replaceAll('/', '_')));
   if (fs.existsSync(target)) return fs.readFileSync(target, 'utf8');
 
   const url = BASE + relative;
@@ -122,6 +124,11 @@ async function main() {
   let totalRegencies = 0;
   let totalSize = 0;
   for (const code of provinceCodes) {
+    // Kode provinsi masuk ke URL dan ke nama berkas, jadi bentuknya dipastikan
+    // dua angka lebih dulu. Nilai seperti "../x" tidak boleh sampai ke sana.
+    if (!/^\d{2}$/.test(code)) {
+      throw new Error(`Kode provinsi tidak aman dipakai sebagai alamat: ${JSON.stringify(code)}`);
+    }
     let text;
     try {
       text = await download(`kab/wilayah_boundaries_kab_${code}.sql`);

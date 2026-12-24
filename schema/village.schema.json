@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/village.schema.json",
+  "title": "Desa atau kelurahan",
+  "type": "object",
+  "required": ["id", "code", "district_id", "district_code", "name", "type", "postal_code"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^\\d{10}$" },
+    "code": { "type": "string", "pattern": "^\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{4}$" },
+    "district_id": { "type": "string", "pattern": "^\\d{6}$" },
+    "district_code": { "type": "string", "pattern": "^\\d{2}\\.\\d{2}\\.\\d{2}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "type": { "enum": ["DESA", "KELURAHAN"] },
+    "postal_code": {
+      "type": ["string", "null"],
+      "pattern": "^\\d{5}$",
+      "description": "Null bila data hulu belum mencatatnya."
+    }
+  }
+}

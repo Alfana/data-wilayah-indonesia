@@ -65,6 +65,8 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
 | --- | --- |
 | `api/search-index.json` | indeks ringkas provinsi, kabupaten/kota, dan kecamatan untuk pencarian di sisi klien |
 | `api/meta.json` | versi data, dasar hukum, jumlah baris, dan daftar sumber |
+| `openapi.yaml` | spesifikasi OpenAPI 3.1 untuk seluruh endpoint |
+| `schema/*.schema.json` | JSON Schema tiap bentuk data |
 | `api/boundaries/provinces.geojson` | batas seluruh 38 provinsi |
 | `api/boundaries/regencies/{provinceCode}.geojson` | batas kabupaten/kota dalam satu provinsi |
 | `api/boundary/province/{id}.geojson` | batas satu provinsi |
@@ -152,6 +154,25 @@ PPKT, yaitu Pulau Kecil Terluar.
 | `download/nested.json` | seluruh hierarki dalam satu berkas bersarang |
 | `download/wilayah.sql` | skema dan isi tabel untuk MySQL, MariaDB, PostgreSQL, atau SQLite |
 
+## Membangkitkan klien otomatis
+
+Spesifikasi OpenAPI 3.1 tersedia di
+`https://alfana.github.io/data-wilayah-indonesia/openapi.yaml`, lengkap dengan
+22 endpoint dan JSON Schema untuk setiap bentuk data. Dengan itu klien untuk
+bahasa apa pun bisa dibangkitkan tanpa menulis tipe satu per satu.
+
+```bash
+# Contoh dengan openapi-generator
+openapi-generator-cli generate \
+  -i https://alfana.github.io/data-wilayah-indonesia/openapi.yaml \
+  -g python -o ./klien-wilayah
+```
+
+Skema juga bisa dipakai sendiri untuk memvalidasi data yang masuk ke sistem
+Anda, misalnya dengan `ajv` di JavaScript atau `jsonschema` di Python.
+`npm run check-schema` memastikan keluaran di `dist/` benar-benar sesuai skema
+yang diterbitkan — seluruh 118.606 baris diperiksa, bukan sekadar contoh.
+
 ## Batas wilayah
 
 Batas provinsi dan kabupaten/kota tersedia sebagai GeoJSON, siap dipakai
@@ -229,6 +250,7 @@ npm run fetch     # unduh dump SQL hulu ke .cache/
 npm run import    # ubah menjadi CSV terkurasi di data/
 npm run changes   # bandingkan dengan kode 2022, tulis data/changes.csv
 npm run boundaries # unduh dan ubah batas wilayah menjadi GeoJSON
+npm run check-schema # pastikan keluaran dist/ sesuai schema/
 npm run validate  # periksa keutuhan data
 npm run build     # bangkitkan dist/
 npm run serve     # coba di http://localhost:8080

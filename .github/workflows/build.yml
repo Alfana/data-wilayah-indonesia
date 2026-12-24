@@ -34,6 +34,9 @@ jobs:
       - name: Bangun API statis
         run: npm run build
 
+      - name: Pastikan keluaran sesuai skema
+        run: npm run check-schema
+
       - name: Ringkasan
         run: |
           {

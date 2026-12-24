@@ -20,6 +20,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.geojson': 'application/geo+json; charset=utf-8',
+  '.yaml': 'application/yaml; charset=utf-8',
   '.csv': 'text/csv; charset=utf-8',
   '.sql': 'text/plain; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/change.schema.json",
+  "title": "Perubahan kode wilayah sejak 2022",
+  "type": "object",
+  "required": ["old_code", "old_name", "status", "new_code", "new_id", "new_name", "confidence", "note"],
+  "additionalProperties": false,
+  "properties": {
+    "old_code": { "type": ["string", "null"] },
+    "old_name": { "type": ["string", "null"] },
+    "status": {
+      "enum": ["reformatted", "renamed", "moved", "removed", "added"],
+      "description": "reformatted: hanya penulisannya berubah. renamed: kode tetap, nama diganti. moved: kode berganti. removed: tidak ada penerusnya. added: wilayah baru."
+    },
+    "new_code": { "type": ["string", "null"] },
+    "new_id": { "type": ["string", "null"] },
+    "new_name": { "type": ["string", "null"] },
+    "confidence": {
+      "enum": ["exact", "by_name"],
+      "description": "exact: disimpulkan dari kode. by_name: dugaan berdasarkan kesamaan nama, periksa sendiri sebelum dipakai."
+    },
+    "note": { "type": ["string", "null"] }
+  }
+}

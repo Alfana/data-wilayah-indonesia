@@ -1,0 +1,538 @@
+openapi: 3.1.0
+
+info:
+  title: Data Wilayah Indonesia
+  version: 1.1.0
+  summary: API statis wilayah administrasi Indonesia, tanpa kunci dan tanpa batas permintaan.
+  description: |
+    Seluruh endpoint di sini adalah berkas JSON statis yang disajikan GitHub
+    Pages. Tidak ada autentikasi, tidak ada batas permintaan, dan tidak ada
+    parameter kueri — bentuk alamatnya sendiri yang menentukan isinya.
+
+    Karena statis, setiap jawaban dapat disinggahkan selamanya untuk satu
+    versi data. Periksa `api/meta.json` untuk mengetahui kapan data terakhir
+    dibangkitkan dan atas dasar hukum apa.
+
+    Data bersumber dari Keputusan Menteri Dalam Negeri Nomor 300.2.2-2430
+    Tahun 2025.
+  license:
+    name: MIT
+    url: https://github.com/Alfana/data-wilayah-indonesia/blob/main/LICENSE
+
+servers:
+  - url: https://alfana.github.io/data-wilayah-indonesia
+    description: Terbitan resmi
+  - url: http://localhost:8080
+    description: Peladen lokal, dijalankan dengan npm run serve
+
+tags:
+  - name: Daftar
+    description: Daftar wilayah, biasanya untuk mengisi dropdown bertingkat.
+  - name: Rincian
+    description: Satu wilayah beserta metadatanya.
+  - name: Pulau
+  - name: Batas wilayah
+  - name: Migrasi
+  - name: Lain-lain
+
+paths:
+  /api/provinces.json:
+    get:
+      tags: [Daftar]
+      summary: Seluruh 38 provinsi
+      operationId: listProvinces
+      responses:
+        '200':
+          description: Daftar provinsi
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Province' }
+
+  /api/regencies.json:
+    get:
+      tags: [Daftar]
+      summary: Seluruh 514 kabupaten dan kota
+      operationId: listRegencies
+      responses:
+        '200':
+          description: Daftar kabupaten/kota
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Regency' }
+
+  /api/districts.json:
+    get:
+      tags: [Daftar]
+      summary: Seluruh 7.285 kecamatan
+      operationId: listDistricts
+      responses:
+        '200':
+          description: Daftar kecamatan
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/District' }
+
+  /api/regencies/{provinceId}.json:
+    get:
+      tags: [Daftar]
+      summary: Kabupaten dan kota dalam satu provinsi
+      operationId: listRegenciesByProvince
+      parameters: [{ $ref: '#/components/parameters/ProvinceId' }]
+      responses:
+        '200':
+          description: Daftar kabupaten/kota
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Regency' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/districts/{regencyId}.json:
+    get:
+      tags: [Daftar]
+      summary: Kecamatan dalam satu kabupaten atau kota
+      operationId: listDistrictsByRegency
+      parameters: [{ $ref: '#/components/parameters/RegencyId' }]
+      responses:
+        '200':
+          description: Daftar kecamatan
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/District' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/villages/{districtId}.json:
+    get:
+      tags: [Daftar]
+      summary: Desa dan kelurahan dalam satu kecamatan
+      operationId: listVillagesByDistrict
+      parameters: [{ $ref: '#/components/parameters/DistrictId' }]
+      responses:
+        '200':
+          description: Daftar desa/kelurahan
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Village' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/province/{id}.json:
+    get:
+      tags: [Rincian]
+      summary: Satu provinsi beserta ibu kota, koordinat, luas, dan penduduk
+      operationId: getProvince
+      parameters: [{ $ref: '#/components/parameters/ProvinceId' }]
+      responses:
+        '200':
+          description: Rincian provinsi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProvinceDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/regency/{id}.json:
+    get:
+      tags: [Rincian]
+      summary: Satu kabupaten atau kota beserta metadatanya
+      operationId: getRegency
+      parameters: [{ $ref: '#/components/parameters/RegencyId' }]
+      responses:
+        '200':
+          description: Rincian kabupaten/kota
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegencyDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/district/{id}.json:
+    get:
+      tags: [Rincian]
+      summary: Satu kecamatan
+      operationId: getDistrict
+      parameters: [{ $ref: '#/components/parameters/DistrictId' }]
+      responses:
+        '200':
+          description: Rincian kecamatan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DistrictDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/village/{id}.json:
+    get:
+      tags: [Rincian]
+      summary: Satu desa atau kelurahan, termasuk kode pos
+      operationId: getVillage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Kode desa/kelurahan tanpa titik. Contoh 3273011001.
+          schema: { type: string, pattern: '^\d{10}$' }
+      responses:
+        '200':
+          description: Rincian desa/kelurahan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Village' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/islands.json:
+    get:
+      tags: [Pulau]
+      summary: Seluruh 17.374 pulau
+      operationId: listIslands
+      responses:
+        '200':
+          description: Daftar pulau
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Island' }
+
+  /api/islands/province/{provinceId}.json:
+    get:
+      tags: [Pulau]
+      summary: Pulau dalam satu provinsi
+      operationId: listIslandsByProvince
+      parameters: [{ $ref: '#/components/parameters/ProvinceId' }]
+      responses:
+        '200':
+          description: Daftar pulau
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Island' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/islands/regency/{regencyId}.json:
+    get:
+      tags: [Pulau]
+      summary: Pulau dalam satu kabupaten atau kota
+      operationId: listIslandsByRegency
+      parameters: [{ $ref: '#/components/parameters/RegencyId' }]
+      responses:
+        '200':
+          description: Daftar pulau
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Island' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/island/{id}.json:
+    get:
+      tags: [Pulau]
+      summary: Satu pulau
+      operationId: getIsland
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Kode pulau tanpa titik. Contoh 110140001.
+          schema: { type: string, pattern: '^\d{9}$' }
+      responses:
+        '200':
+          description: Rincian pulau
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Island' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/boundaries/provinces.geojson:
+    get:
+      tags: [Batas wilayah]
+      summary: Batas seluruh provinsi
+      operationId: getProvinceBoundaries
+      responses:
+        '200':
+          description: FeatureCollection berisi 38 provinsi
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/FeatureCollection' }
+
+  /api/boundaries/regencies/{provinceCode}.geojson:
+    get:
+      tags: [Batas wilayah]
+      summary: Batas kabupaten dan kota dalam satu provinsi
+      operationId: getRegencyBoundariesByProvince
+      parameters:
+        - name: provinceCode
+          in: path
+          required: true
+          description: Kode provinsi, dua angka. Contoh 32.
+          schema: { type: string, pattern: '^\d{2}$' }
+      responses:
+        '200':
+          description: FeatureCollection
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/FeatureCollection' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/boundary/province/{id}.geojson:
+    get:
+      tags: [Batas wilayah]
+      summary: Batas satu provinsi
+      operationId: getProvinceBoundary
+      parameters: [{ $ref: '#/components/parameters/ProvinceId' }]
+      responses:
+        '200':
+          description: FeatureCollection berisi satu Feature
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/FeatureCollection' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/boundary/regency/{id}.geojson:
+    get:
+      tags: [Batas wilayah]
+      summary: Batas satu kabupaten atau kota
+      operationId: getRegencyBoundary
+      parameters: [{ $ref: '#/components/parameters/RegencyId' }]
+      responses:
+        '200':
+          description: FeatureCollection berisi satu Feature
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/FeatureCollection' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/changes.json:
+    get:
+      tags: [Migrasi]
+      summary: Seluruh perubahan kode sejak Kepmendagri 2022
+      operationId: listChanges
+      responses:
+        '200':
+          description: Daftar perubahan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [note, rows]
+                properties:
+                  note: { type: string }
+                  rows:
+                    type: array
+                    items: { $ref: '#/components/schemas/Change' }
+
+  /api/change/{oldId}.json:
+    get:
+      tags: [Migrasi]
+      summary: Nasib satu kode lama
+      operationId: getChange
+      parameters:
+        - name: oldId
+          in: path
+          required: true
+          description: Kode lama tanpa titik. Contoh 9101 untuk Kabupaten Merauke.
+          schema: { type: string, pattern: '^\d{2,10}$' }
+      responses:
+        '200':
+          description: Satu perubahan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '404':
+          description: Kode lama tidak berubah sama sekali, atau memang tidak pernah ada.
+
+  /api/search-index.json:
+    get:
+      tags: [Lain-lain]
+      summary: Indeks ringkas untuk pencarian di sisi klien
+      description: Memuat provinsi, kabupaten/kota, dan kecamatan. Desa tidak disertakan agar berkasnya tetap ringan.
+      operationId: getSearchIndex
+      responses:
+        '200':
+          description: Indeks pencarian
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fields, levels, note, rows]
+                properties:
+                  fields:
+                    type: array
+                    items: { type: string }
+                  levels: { type: object, additionalProperties: { type: string } }
+                  note: { type: string }
+                  rows:
+                    type: array
+                    description: 'Setiap baris: [id, nama, level].'
+                    items:
+                      type: array
+                      prefixItems:
+                        - { type: string }
+                        - { type: string }
+                        - { type: integer, enum: [1, 2, 3] }
+
+  /api/meta.json:
+    get:
+      tags: [Lain-lain]
+      summary: Versi data, dasar hukum, jumlah baris, dan daftar sumber
+      operationId: getMeta
+      responses:
+        '200':
+          description: Metadata terbitan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meta' }
+
+components:
+  parameters:
+    ProvinceId:
+      name: id
+      in: path
+      required: true
+      description: Kode provinsi tanpa titik, dua angka. Contoh 32 untuk Jawa Barat.
+      schema: { type: string, pattern: '^\d{2}$' }
+    RegencyId:
+      name: id
+      in: path
+      required: true
+      description: Kode kabupaten/kota tanpa titik, empat angka. Contoh 3273 untuk Kota Bandung.
+      schema: { type: string, pattern: '^\d{4}$' }
+    DistrictId:
+      name: id
+      in: path
+      required: true
+      description: Kode kecamatan tanpa titik, enam angka. Contoh 327301.
+      schema: { type: string, pattern: '^\d{6}$' }
+
+  responses:
+    NotFound:
+      description: Kode tidak dikenal. GitHub Pages menjawab dengan halaman 404.
+
+  schemas:
+    Province:
+      $ref: './schema/province.schema.json'
+    Regency:
+      $ref: './schema/regency.schema.json'
+    District:
+      $ref: './schema/district.schema.json'
+    Village:
+      $ref: './schema/village.schema.json'
+    Island:
+      $ref: './schema/island.schema.json'
+    Change:
+      $ref: './schema/change.schema.json'
+
+    RegionMeta:
+      type: object
+      properties:
+        capital: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+        elevation_m: { type: [number, 'null'] }
+        timezone_utc_offset:
+          type: [integer, 'null']
+          description: '7 untuk WIB, 8 untuk WITA, 9 untuk WIT.'
+        area_km2: { type: [number, 'null'] }
+        population: { type: [integer, 'null'] }
+
+    ProvinceDetail:
+      allOf:
+        - $ref: '#/components/schemas/Province'
+        - $ref: '#/components/schemas/RegionMeta'
+        - type: object
+          properties:
+            regencies_count: { type: integer }
+
+    RegencyDetail:
+      allOf:
+        - $ref: '#/components/schemas/Regency'
+        - $ref: '#/components/schemas/RegionMeta'
+        - type: object
+          properties:
+            districts_count: { type: integer }
+
+    DistrictDetail:
+      allOf:
+        - $ref: '#/components/schemas/District'
+        - type: object
+          properties:
+            villages_count: { type: integer }
+
+    Feature:
+      type: object
+      required: [type, properties, geometry]
+      properties:
+        type: { const: Feature }
+        properties:
+          type: object
+          required: [code, id, name]
+          properties:
+            code: { type: string }
+            id: { type: string }
+            name: { type: string }
+            latitude: { type: [number, 'null'] }
+            longitude: { type: [number, 'null'] }
+        geometry:
+          type: object
+          required: [type, coordinates]
+          properties:
+            type: { const: MultiPolygon }
+            coordinates:
+              type: array
+              description: 'Urutan tiap titik adalah [bujur, lintang], sesuai RFC 7946.'
+              items:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: array
+                    prefixItems:
+                      - { type: number }
+                      - { type: number }
+
+    FeatureCollection:
+      type: object
+      required: [type, features]
+      properties:
+        type: { const: FeatureCollection }
+        features:
+          type: array
+          items: { $ref: '#/components/schemas/Feature' }
+
+    Meta:
+      type: object
+      required: [name, version, generated_at, legal_basis, counts, sources]
+      properties:
+        name: { type: string }
+        version: { type: string }
+        generated_at: { type: string, format: date-time }
+        legal_basis:
+          type: object
+          properties:
+            number: { type: string }
+            about: { type: string }
+            enacted_on: { type: string, format: date }
+            supersedes:
+              type: array
+              items: { type: string }
+        counts:
+          type: object
+          additionalProperties: { type: integer }
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              url: { type: string, format: uri }
+              license: { type: string }
+              used_for: { type: string }
