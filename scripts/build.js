@@ -214,6 +214,40 @@ function main() {
   for (const row of villages)
     writeJson(path.join(API, 'village', `${safeId(row.id, 'village/')}.json`), village(row));
 
+  // ------------------------------------------------------- batas wilayah
+  const boundaryDir = path.join(ROOT, 'data', 'boundaries');
+  let boundaryCount = 0;
+  if (fs.existsSync(boundaryDir)) {
+    const salinFitur = (fc, target) => {
+      for (const fitur of fc.features) {
+        writeJson(path.join(target, `${safeId(fitur.properties.id, 'boundary/')}.geojson`), {
+          type: 'FeatureCollection',
+          features: [fitur],
+        });
+        boundaryCount++;
+      }
+    };
+
+    const fileProvinsi = path.join(boundaryDir, 'provinces.geojson');
+    if (fs.existsSync(fileProvinsi)) {
+      const fc = JSON.parse(fs.readFileSync(fileProvinsi, 'utf8'));
+      writeJson(path.join(API, 'boundaries', 'provinces.geojson'), fc);
+      salinFitur(fc, path.join(API, 'boundary', 'province'));
+    }
+
+    const dirKabupaten = path.join(boundaryDir, 'regencies');
+    if (fs.existsSync(dirKabupaten)) {
+      for (const nama of fs.readdirSync(dirKabupaten)) {
+        const fc = JSON.parse(fs.readFileSync(path.join(dirKabupaten, nama), 'utf8'));
+        writeJson(
+          path.join(API, 'boundaries', 'regencies', `${safeId(path.basename(nama, '.geojson'), 'boundaries/regencies/')}.geojson`),
+          fc
+        );
+        salinFitur(fc, path.join(API, 'boundary', 'regency'));
+      }
+    }
+  }
+
   // ------------------------------------------------- pemetaan kode lama
   const change = (row) => ({
     old_code: row.old_code === '' ? null : row.old_code,
@@ -326,6 +360,7 @@ function main() {
       islands_inhabited: islands.filter((i) => i.status === 'BERPENGHUNI').length,
       islands_uninhabited: islands.filter((i) => i.status === 'TIDAK BERPENGHUNI').length,
       changes_from_2022: changes.length,
+      boundaries: boundaryCount,
     },
     sources: sources.sources,
   };

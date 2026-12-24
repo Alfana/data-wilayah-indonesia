@@ -149,6 +149,97 @@ function checkCodeFormat(rows, name, expectedParts) {
   }
 }
 
+/**
+ * Memeriksa berkas GeoJSON batas wilayah.
+ *
+ * Batas wilayah bersifat pelengkap: bila folder data/boundaries belum ada,
+ * pemeriksaan ini dilewati dan validasi tetap dianggap lolos.
+ */
+function checkBoundaries(provinces, regencies) {
+  const dir = path.join(DATA, 'boundaries');
+  if (!fs.existsSync(dir)) {
+    warn('boundaries: folder data/boundaries belum ada, pemeriksaan batas dilewati');
+    return;
+  }
+
+  const periksaBerkas = (file, label, kodeSah) => {
+    let fc;
+    try {
+      fc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (err) {
+      fail(`boundaries: ${label} bukan JSON yang sah — ${err.message}`);
+      return 0;
+    }
+    if (fc.type !== 'FeatureCollection' || !Array.isArray(fc.features)) {
+      fail(`boundaries: ${label} bukan FeatureCollection`);
+      return 0;
+    }
+
+    for (const fitur of fc.features) {
+      const kode = fitur?.properties?.code;
+      if (!kodeSah.has(kode)) {
+        fail(`boundaries: ${label} memuat kode ${kode} yang tidak ada di data wilayah`);
+        continue;
+      }
+      if (fitur.properties.id !== String(kode).replace(/\./g, ''))
+        fail(`boundaries: ${label} punya id yang tidak sepadan dengan kode ${kode}`);
+      if (fitur.geometry?.type !== 'MultiPolygon')
+        fail(`boundaries: geometri ${kode} bertipe ${fitur.geometry?.type}, seharusnya MultiPolygon`);
+
+      for (const polygon of fitur.geometry.coordinates) {
+        for (const ring of polygon) {
+          if (ring.length < 4) {
+            fail(`boundaries: cincin pada ${kode} hanya punya ${ring.length} titik`);
+            continue;
+          }
+          const awal = ring[0];
+          const akhir = ring[ring.length - 1];
+          if (awal[0] !== akhir[0] || awal[1] !== akhir[1])
+            fail(`boundaries: cincin pada ${kode} tidak tertutup`);
+          for (const [lng, lat] of ring) {
+            if (lat < LAT_MIN || lat > LAT_MAX || lng < LNG_MIN || lng > LNG_MAX) {
+              warn(`boundaries: titik ${kode} di luar wilayah Indonesia — ${lat}, ${lng}`);
+              break; // Satu peringatan per cincin sudah cukup.
+            }
+          }
+        }
+      }
+    }
+    return fc.features.length;
+  };
+
+  const kodeProvinsi = new Set(provinces.map((r) => r.code));
+  const kodeKabupaten = new Set(regencies.map((r) => r.code));
+
+  const fileProvinsi = path.join(dir, 'provinces.geojson');
+  let jumlahProvinsi = 0;
+  if (fs.existsSync(fileProvinsi))
+    jumlahProvinsi = periksaBerkas(fileProvinsi, 'provinces.geojson', kodeProvinsi);
+  else fail('boundaries: provinces.geojson belum ada');
+
+  let jumlahKabupaten = 0;
+  const dirKabupaten = path.join(dir, 'regencies');
+  if (fs.existsSync(dirKabupaten)) {
+    for (const nama of fs.readdirSync(dirKabupaten)) {
+      jumlahKabupaten += periksaBerkas(
+        path.join(dirKabupaten, nama),
+        `regencies/${nama}`,
+        kodeKabupaten
+      );
+    }
+  }
+
+  if (jumlahProvinsi !== provinces.length)
+    warn(`boundaries: ${jumlahProvinsi} dari ${provinces.length} provinsi punya batas`);
+  if (jumlahKabupaten !== regencies.length)
+    warn(`boundaries: ${jumlahKabupaten} dari ${regencies.length} kabupaten/kota punya batas`);
+
+  boundaryCounts.provinces = jumlahProvinsi;
+  boundaryCounts.regencies = jumlahKabupaten;
+}
+
+const boundaryCounts = { provinces: 0, regencies: 0 };
+
 function main() {
   const provinces = readCsv('provinces.csv');
   const regencies = readCsv('regencies.csv');
@@ -246,7 +337,19 @@ function main() {
   // data sekarang: banyak di antaranya memang sudah tidak berlaku.
   const STATUS = new Set(['reformatted', 'renamed', 'moved', 'removed', 'added']);
   const CONFIDENCE = new Set(['exact', 'by_name']);
-  const kodeBaru = new Set([...provinces, ...regencies, ...districts, ...villages].map((r) => r.code));
+  const namaSekarang = new Map(
+    [...provinces, ...regencies, ...districts, ...villages].map((r) => [r.code, r.name])
+  );
+  const kodeBaru = new Set(namaSekarang.keys());
+
+  /** Teks bebas pada changes.csv diperiksa seperti kolom teks lainnya. */
+  const periksaTeks = (nilai, label) => {
+    if (nilai === '') return;
+    if (/[<>&\\]/.test(nilai) || /[\u0000-\u001f\u007f]/.test(nilai))
+      fail(`changes: ${label} memuat karakter terlarang — "${nilai}"`);
+    if (FORMULA_PREFIX.test(nilai))
+      fail(`changes: ${label} diawali karakter rumus — "${nilai}"`);
+  };
   const sudah = new Set();
   for (const row of changes) {
     if (!STATUS.has(row.status))
@@ -259,8 +362,25 @@ function main() {
     } else if (!kodeBaru.has(row.new_code)) {
       fail(`changes: ${row.old_code || '(baru)'} menunjuk kode ${row.new_code} yang tidak ada`);
     }
-    if (row.status !== 'added' && !CODE_PATTERN.test(row.old_code))
+    if (row.old_code !== '' && !CODE_PATTERN.test(row.old_code))
       fail(`changes: kode lama ${row.old_code} tidak sesuai pola`);
+    if (row.status !== 'added' && row.old_code === '')
+      fail(`changes: baris berstatus ${row.status} tanpa kode lama`);
+    if (row.new_code !== '' && !CODE_PATTERN.test(row.new_code))
+      fail(`changes: kode baru ${row.new_code} tidak sesuai pola`);
+
+    periksaTeks(row.old_name, `nama lama ${row.old_code}`);
+    periksaTeks(row.new_name, `nama baru ${row.new_code}`);
+    periksaTeks(row.note, `catatan ${row.old_code || row.new_code}`);
+    if (row.old_name !== '' && !NAME_ALLOWED.test(row.old_name))
+      fail(`changes: nama lama ${row.old_code} memuat karakter tak dikenal — "${row.old_name}"`);
+
+    // Nama baru harus sama persis dengan nama yang berlaku sekarang, supaya
+    // pemetaan tidak diam-diam menyimpang dari data utama.
+    if (row.new_code !== '' && namaSekarang.get(row.new_code) !== row.new_name)
+      fail(
+        `changes: nama baru ${row.new_code} tertulis "${row.new_name}", sedangkan data sekarang "${namaSekarang.get(row.new_code)}"`
+      );
     // Satu kode baru tidak boleh menjadi penerus dua kode lama sekaligus.
     if (row.new_code !== '') {
       if (sudah.has(row.new_code))
@@ -332,6 +452,8 @@ function main() {
       warn(`meta: ${row.code} (${row.name}) belum punya metadata`);
   }
 
+  checkBoundaries(provinces, regencies);
+
   // Ringkasan
   console.log('Jumlah baris');
   console.log(`  provinsi          ${provinces.length.toLocaleString('id-ID').padStart(7)}`);
@@ -341,6 +463,9 @@ function main() {
   console.log(`  pulau             ${islands.length.toLocaleString('id-ID').padStart(7)}`);
   console.log(`  metadata          ${meta.length.toLocaleString('id-ID').padStart(7)}`);
   console.log(`  perubahan kode    ${changes.length.toLocaleString('id-ID').padStart(7)}`);
+  console.log(
+    `  batas wilayah     ${(boundaryCounts.provinces + boundaryCounts.regencies).toLocaleString('id-ID').padStart(7)}`
+  );
 
   if (warnings.length) {
     console.log(`\n${warnings.length} peringatan`);

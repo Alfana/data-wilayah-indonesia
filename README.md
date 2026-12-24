@@ -65,6 +65,10 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
 | --- | --- |
 | `api/search-index.json` | indeks ringkas provinsi, kabupaten/kota, dan kecamatan untuk pencarian di sisi klien |
 | `api/meta.json` | versi data, dasar hukum, jumlah baris, dan daftar sumber |
+| `api/boundaries/provinces.geojson` | batas seluruh 38 provinsi |
+| `api/boundaries/regencies/{provinceCode}.geojson` | batas kabupaten/kota dalam satu provinsi |
+| `api/boundary/province/{id}.geojson` | batas satu provinsi |
+| `api/boundary/regency/{id}.geojson` | batas satu kabupaten/kota |
 | `api/changes.json` | seluruh perubahan kode 2022 ke kode sekarang |
 | `api/change/{oldId}.json` | nasib satu kode lama: diganti nama, pindah kode, atau dihapus |
 
@@ -148,6 +152,36 @@ PPKT, yaitu Pulau Kecil Terluar.
 | `download/nested.json` | seluruh hierarki dalam satu berkas bersarang |
 | `download/wilayah.sql` | skema dan isi tabel untuk MySQL, MariaDB, PostgreSQL, atau SQLite |
 
+## Batas wilayah
+
+Batas provinsi dan kabupaten/kota tersedia sebagai GeoJSON, siap dipakai
+langsung oleh Leaflet, MapLibre, Mapbox GL, OpenLayers, maupun `d3-geo`.
+
+```js
+const res = await fetch('https://alfana.github.io/data-wilayah-indonesia/api/boundaries/provinces.geojson');
+L.geoJSON(await res.json()).addTo(peta);
+```
+
+Setiap `Feature` membawa `code`, `id`, `name`, serta `latitude` dan `longitude`
+titik pusatnya, sehingga peta bisa langsung diberi label tanpa memanggil
+endpoint lain.
+
+Geometrinya disederhanakan dengan algoritme Douglas–Peucker pada toleransi
+0,0005 derajat, kira-kira 55 meter di garis khatulistiwa, dan koordinatnya
+dibulatkan ke lima angka di belakang koma. Hasilnya 1,22 MB untuk seluruh
+provinsi dan 2,25 MB untuk seluruh kabupaten/kota — cukup halus untuk peta web,
+tetapi **jangan dipakai untuk pengukuran luas, sengketa batas, atau keperluan
+hukum.** Untuk itu ambil geometri penuh dari
+[cahyadsn/wilayah_boundaries](https://github.com/cahyadsn/wilayah_boundaries)
+atau dari Badan Informasi Geospasial.
+
+Batas kecamatan dan desa tidak disertakan. Di sumber hulu ukurannya lebih dari
+100 MB, terlalu besar untuk disajikan lewat GitHub Pages.
+
+Perhatikan urutan koordinat. GeoJSON memakai `[bujur, lintang]`, sedangkan data
+hulu memakai `[lintang, bujur]`; penukarannya sudah dilakukan di sini, tetapi
+`L.marker` pada Leaflet tetap meminta `[lintang, bujur]`.
+
 ## Migrasi dari kode 2022
 
 Basis data yang masih memakai kode Kepmendagri 2022 bisa dipetakan ke kode
@@ -194,6 +228,7 @@ cd data-wilayah-indonesia
 npm run fetch     # unduh dump SQL hulu ke .cache/
 npm run import    # ubah menjadi CSV terkurasi di data/
 npm run changes   # bandingkan dengan kode 2022, tulis data/changes.csv
+npm run boundaries # unduh dan ubah batas wilayah menjadi GeoJSON
 npm run validate  # periksa keutuhan data
 npm run build     # bangkitkan dist/
 npm run serve     # coba di http://localhost:8080

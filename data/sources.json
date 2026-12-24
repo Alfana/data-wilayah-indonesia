@@ -22,6 +22,12 @@
       "used_for": "kode pos per desa/kelurahan"
     },
     {
+      "name": "cahyadsn/wilayah_boundaries",
+      "url": "https://github.com/cahyadsn/wilayah_boundaries",
+      "license": "MIT",
+      "used_for": "batas wilayah provinsi dan kabupaten/kota dalam bentuk GeoJSON, disederhanakan"
+    },
+    {
       "name": "Direktorat Jenderal Bina Administrasi Kewilayahan, Kementerian Dalam Negeri",
       "url": "https://ditjenbinaadwil.kemendagri.go.id",
       "license": "Dokumen publik",
