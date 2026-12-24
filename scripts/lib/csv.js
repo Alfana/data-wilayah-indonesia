@@ -3,6 +3,14 @@
 /** Pembaca dan penulis CSV (RFC 4180) tanpa dependensi. */
 
 /**
+ * Menulis CSV sesuai RFC 4180 apa adanya.
+ *
+ * Penulis ini sengaja tidak menambahkan apostrof pengaman di depan sel yang
+ * diawali `=`, `+`, `-`, atau `@`, karena tambahan itu akan ikut terbaca oleh
+ * program yang mengolah CSV ini sebagai data dan merusak namanya. Pencegahan
+ * rumus lembar sebar dilakukan di `scripts/validate.js`, yang menolak nilai
+ * semacam itu sebelum sempat ditulis, dan berjalan juga di CI.
+ *
  * @param {string[]} header
  * @param {Array<Array<string|number|null>>} rows
  * @returns {string} CSV dengan akhir baris LF dan header di baris pertama

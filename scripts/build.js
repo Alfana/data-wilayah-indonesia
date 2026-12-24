@@ -229,7 +229,25 @@ function main() {
 }
 
 function buildSql({ provinces, regencies, districts, villages }) {
-  const esc = (s) => String(s).replace(/'/g, "''");
+  /**
+   * Menggandakan apostrof sesuai standar SQL.
+   *
+   * Backslash dan karakter kendali ditolak, bukan di-escape, karena aturannya
+   * berbeda antar basis data: MySQL memperlakukan backslash sebagai escape,
+   * PostgreSQL dalam mode standar tidak. Satu berkas yang berlaku di keduanya
+   * hanya mungkin bila karakter itu memang tidak ada. `npm run validate` sudah
+   * menolaknya lebih dulu; pemeriksaan di sini adalah jaring terakhir supaya
+   * berkas SQL yang rusak tidak pernah ikut terbit.
+   */
+  const esc = (value) => {
+    const text = String(value);
+    if (/[\\\u0000-\u001f\u007f]/.test(text)) {
+      throw new Error(
+        `Nilai memuat backslash atau karakter kendali sehingga tidak aman ditulis ke SQL: ${JSON.stringify(text)}`
+      );
+    }
+    return text.replace(/'/g, "''");
+  };
   const lines = [
     '-- Data wilayah administrasi Indonesia',
     `-- Dibangkitkan ${new Date().toISOString()}`,

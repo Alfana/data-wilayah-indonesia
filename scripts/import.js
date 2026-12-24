@@ -53,15 +53,17 @@ const corrections = [];
  * Merapikan nama wilayah: membuang spasi di tepi dan merapatkan spasi ganda.
  * Ejaan dan kapitalisasi tidak diubah — itu wewenang Kemendagri, bukan skrip ini.
  */
-function cleanName(kode, raw) {
+function cleanName(kode, raw, field = 'name') {
+  // \s mencakup tab dan baris baru, jadi karakter kendali yang terselip di
+  // data hulu ikut terangkat menjadi spasi biasa lalu dibuang.
   const cleaned = String(raw).replace(/\s+/g, ' ').trim();
   if (cleaned !== raw) {
     corrections.push({
       code: kode,
-      field: 'name',
+      field,
       from: raw,
       to: cleaned,
-      reason: 'spasi berlebih dirapikan',
+      reason: 'spasi berlebih atau karakter kendali dirapikan',
     });
   }
   return cleaned;
@@ -136,7 +138,7 @@ function main() {
     meta.push([
       kode,
       toId(kode),
-      ibukota ?? '',
+      ibukota == null ? '' : cleanName(String(kode), String(ibukota), 'capital'),
       lat ?? '',
       lng ?? '',
       elv ?? '',

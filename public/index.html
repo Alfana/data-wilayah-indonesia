@@ -228,16 +228,22 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
     select.disabled = true;
   }
 
+  // Disusun dari simpul DOM, bukan innerHTML, supaya nama wilayah selalu
+  // diperlakukan sebagai teks walau data hulu berubah di kemudian hari.
   function show(id, kind) {
     get('api/' + kind + '/' + id + '.json').then(function (item) {
-      var bits = [];
-      bits.push('<b>' + item.name + '</b>');
-      bits.push('kode ' + item.code);
+      var nama = document.createElement('b');
+      nama.textContent = item.name;
+
+      var bits = ['kode ' + item.code];
       if (item.capital) bits.push('ibu kota ' + item.capital);
       if (item.population) bits.push(item.population.toLocaleString('id-ID') + ' jiwa');
       if (item.area_km2) bits.push(item.area_km2.toLocaleString('id-ID') + ' km²');
       if (item.type) bits.push(item.type.toLowerCase());
-      out.innerHTML = bits.join(' · ');
+
+      out.textContent = '';
+      out.appendChild(nama);
+      out.appendChild(document.createTextNode(' · ' + bits.join(' · ')));
     });
   }
 

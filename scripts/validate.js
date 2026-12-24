@@ -64,6 +64,21 @@ function checkNoOrphanParents(parents, children, key, parentName, childName) {
   }
 }
 
+/**
+ * Karakter yang boleh muncul dalam nama wilayah.
+ *
+ * Huruf beraksen diizinkan karena beberapa nama memakainya. Apostrof lurus dan
+ * miring diizinkan karena banyak nama di Nias dan Aceh memerlukannya, misalnya
+ * "Sogae'adu" dan "Hilisalawa'ahe". Selebihnya ditolak.
+ */
+const NAME_ALLOWED = /^[A-Za-zÀ-ÿ0-9 '’(),\-./]+$/;
+
+/** Awalan yang membuat aplikasi lembar sebar memperlakukan sel sebagai rumus. */
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
+/** Kode resmi: 2, 5, 8, atau 13 karakter dengan pemisah titik. */
+const CODE_PATTERN = /^\d{2}(\.\d{2}(\.\d{2}(\.\d{4})?)?)?$/;
+
 function checkNames(rows, name) {
   for (const row of rows) {
     if (row.name.trim() === '') fail(`${name}: ${row.code} tidak punya nama`);
@@ -71,6 +86,36 @@ function checkNames(rows, name) {
       fail(`${name}: nama ${row.code} punya spasi di tepi`);
     if (/\s{2,}/.test(row.name))
       warn(`${name}: nama ${row.code} punya spasi ganda — "${row.name}"`);
+
+    // Karakter kendali dan backslash merusak ekspor SQL lintas basis data,
+    // karena MySQL memperlakukan backslash sebagai escape sedangkan
+    // PostgreSQL standar tidak.
+    if (/[\u0000-\u001f\u007f]/.test(row.name))
+      fail(`${name}: nama ${row.code} memuat karakter kendali`);
+    if (row.name.includes('\\'))
+      fail(`${name}: nama ${row.code} memuat backslash`);
+
+    // Menjaga keluaran HTML dan JSON tetap aman walau data hulu berubah.
+    if (/[<>&]/.test(row.name))
+      fail(`${name}: nama ${row.code} memuat karakter markup — "${row.name}"`);
+
+    // Mencegah rumus tak sengaja berjalan saat CSV dibuka di Excel atau Calc.
+    if (FORMULA_PREFIX.test(row.name))
+      fail(`${name}: nama ${row.code} diawali karakter rumus — "${row.name}"`);
+
+    if (!NAME_ALLOWED.test(row.name))
+      fail(`${name}: nama ${row.code} memuat karakter tak dikenal — "${row.name}"`);
+  }
+}
+
+function checkCodeFormat(rows, name, expectedParts) {
+  for (const row of rows) {
+    if (!CODE_PATTERN.test(row.code))
+      fail(`${name}: kode ${row.code} tidak sesuai pola resmi`);
+    if (row.code.split('.').length !== expectedParts)
+      fail(`${name}: kode ${row.code} seharusnya terdiri atas ${expectedParts} bagian`);
+    if (!/^\d+$/.test(row.id))
+      fail(`${name}: id ${row.id} bukan angka murni`);
   }
 }
 
@@ -81,15 +126,26 @@ function main() {
   const villages = readCsv('villages.csv');
   const meta = readCsv('meta.csv');
 
-  for (const [rows, name] of [
-    [provinces, 'provinces'],
-    [regencies, 'regencies'],
-    [districts, 'districts'],
-    [villages, 'villages'],
+  for (const [rows, name, parts] of [
+    [provinces, 'provinces', 1],
+    [regencies, 'regencies', 2],
+    [districts, 'districts', 3],
+    [villages, 'villages', 4],
   ]) {
     checkUnique(rows, name);
     checkIdMatchesCode(rows, name);
+    checkCodeFormat(rows, name, parts);
     checkNames(rows, name);
+  }
+
+  // Ibu kota ikut diekspor ke CSV dan JSON, jadi diperiksa dengan aturan
+  // yang sama seperti nama wilayah.
+  for (const row of meta) {
+    if (row.capital === '') continue;
+    if (/[<>&\\]/.test(row.capital) || /[\u0000-\u001f\u007f]/.test(row.capital))
+      fail(`meta: ibu kota ${row.code} memuat karakter terlarang — "${row.capital}"`);
+    if (FORMULA_PREFIX.test(row.capital))
+      fail(`meta: ibu kota ${row.code} diawali karakter rumus — "${row.capital}"`);
   }
 
   checkParent(regencies, 'regencies', 'province_code', provinces, 'provinsi');
