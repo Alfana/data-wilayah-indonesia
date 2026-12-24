@@ -238,6 +238,43 @@ Contoh: tiga desa di Kabupaten Karo yang terdampak erupsi Sinabung —
 Sukameriah, Simacem, dan Bekerah — berpindah kecamatan, sehingga kodenya
 berubah meski desanya tetap ada.
 
+## Dipasang, bukan dipanggil
+
+Bila aplikasi Anda harus bekerja tanpa internet, datanya bisa ikut terpasang.
+
+```bash
+npm install @alfana/wilayah-indonesia
+```
+
+```js
+const wilayah = require('@alfana/wilayah-indonesia');
+wilayah.regencies('32');            // tanpa panggilan jaringan
+wilayah.postalCode('3273011001');   // "40152"
+```
+
+```bash
+composer require alfana/wilayah-indonesia
+```
+
+```php
+use Alfana\Wilayah\Facades\Wilayah;
+Wilayah::regencies('32');
+```
+
+Untuk Laravel tersedia migrasi lima tabel dan perintah `php artisan wilayah:seed`
+bila Anda memerlukan relasi dan pencarian SQL. Rinciannya di
+[`packages/npm`](packages/npm/README.md) dan [`packages/php`](packages/php/README.md).
+
+Kedua paket belum diterbitkan ke npm maupun Packagist.
+
+## Komponen siap pakai
+
+Dropdown bertingkat untuk React, Vue 3, dan Flutter tersedia di
+[`components/`](components/README.md), siap disalin ke proyek Anda. Ketiganya
+sudah menangani pengosongan tingkat di bawah saat pilihan atas berubah,
+pembatalan permintaan yang sudah tidak relevan, penyinggahan jawaban, dan kode
+pos desa yang terpilih.
+
 ## Menjalankan sendiri
 
 Butuh Node.js 18 atau lebih baru. Tidak ada dependensi pihak ketiga sama sekali.
