@@ -29,6 +29,14 @@ function level(kode) {
   return kode.split('.').length; // 1=provinsi, 2=kab/kota, 3=kecamatan, 4=desa/kelurahan
 }
 
+/** Status penghunian pulau menurut kode di data hulu. */
+function islandStatus(raw) {
+  const code = String(raw ?? '').trim().toUpperCase();
+  if (code === 'BP') return 'BERPENGHUNI';
+  if (code === 'TBP') return 'TIDAK BERPENGHUNI';
+  return '';
+}
+
 function regencyType(name) {
   return /^kota\b/i.test(name) ? 'KOTA' : 'KABUPATEN';
 }
@@ -130,6 +138,52 @@ function main() {
     }
   }
 
+  console.log('Membaca wilayah_kodepos.sql ...');
+  const postalByCode = new Map();
+  for (const row of readTuples(readCache('wilayah_kodepos.sql'))) {
+    const [kode, kodepos] = row;
+    if (typeof kode !== 'string' || kode === '') continue;
+    const bersih = String(kodepos ?? '').trim();
+    if (bersih !== '') postalByCode.set(kode, bersih);
+  }
+  console.log(`  ${postalByCode.size.toLocaleString('id-ID')} kode pos terbaca`);
+
+  let tanpaKodePos = 0;
+  for (const row of villages) {
+    const kodepos = postalByCode.get(row[0]) ?? '';
+    if (kodepos === '') tanpaKodePos++;
+    row.push(kodepos);
+  }
+  if (tanpaKodePos > 0)
+    console.log(`  ${tanpaKodePos.toLocaleString('id-ID')} desa/kelurahan belum punya kode pos`);
+
+  console.log('Membaca wilayah_pulau.sql ...');
+  const islands = [];
+  for (const row of readTuples(readCache('wilayah_pulau.sql'))) {
+    const [kode, nama, lat, lng, status, luas, catatan] = row;
+    if (typeof kode !== 'string' || kode === '') continue;
+    // Kabupaten/kota "00" berarti pulau itu tercatat di tingkat provinsi dan
+    // belum dibagi ke kabupaten/kota mana pun. Kolom kabupaten dikosongkan,
+    // bukan diisi kode yang tidak ada.
+    const kodeKabupaten = parentOf(kode);
+    const diProvinsiSaja = kodeKabupaten.endsWith('.00');
+    islands.push([
+      kode,
+      toId(kode),
+      kode.slice(0, 2),
+      kode.slice(0, 2),
+      diProvinsiSaja ? '' : kodeKabupaten,
+      diProvinsiSaja ? '' : toId(kodeKabupaten),
+      cleanName(String(kode), String(nama)),
+      lat ?? '',
+      lng ?? '',
+      islandStatus(status),
+      luas ?? '',
+      catatan == null ? '' : cleanName(String(kode), String(catatan), 'notes'),
+    ]);
+  }
+  console.log(`  ${islands.length.toLocaleString('id-ID')} pulau terbaca`);
+
   console.log('Membaca wilayah_level_1_2.sql ...');
   const meta = [];
   for (const row of readTuples(readCache('wilayah_level_1_2.sql'))) {
@@ -162,8 +216,26 @@ function main() {
   );
   write(
     'villages.csv',
-    ['code', 'id', 'district_code', 'district_id', 'name', 'type'],
+    ['code', 'id', 'district_code', 'district_id', 'name', 'type', 'postal_code'],
     villages
+  );
+  write(
+    'islands.csv',
+    [
+      'code',
+      'id',
+      'province_code',
+      'province_id',
+      'regency_code',
+      'regency_id',
+      'name',
+      'latitude',
+      'longitude',
+      'status',
+      'area_km2',
+      'notes',
+    ],
+    islands
   );
   write(
     'meta.csv',

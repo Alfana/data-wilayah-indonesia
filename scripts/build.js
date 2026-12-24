@@ -79,6 +79,7 @@ function main() {
   const regencies = readCsv('regencies.csv');
   const districts = readCsv('districts.csv');
   const villages = readCsv('villages.csv');
+  const islands = readCsv('islands.csv');
   const metaRows = readCsv('meta.csv');
 
   const metaByCode = new Map(metaRows.map((row) => [row.code, row]));
@@ -121,6 +122,22 @@ function main() {
     district_code: row.district_code,
     name: row.name,
     type: row.type,
+    postal_code: row.postal_code === '' ? null : row.postal_code,
+  });
+  const island = (row) => ({
+    id: row.id,
+    code: row.code,
+    province_id: row.province_id,
+    province_code: row.province_code,
+    // Kosong bila pulau itu tercatat di tingkat provinsi saja.
+    regency_id: row.regency_id === '' ? null : row.regency_id,
+    regency_code: row.regency_code === '' ? null : row.regency_code,
+    name: row.name,
+    latitude: num(row.latitude),
+    longitude: num(row.longitude),
+    status: row.status === '' ? null : row.status,
+    area_km2: num(row.area_km2),
+    notes: row.notes === '' ? null : row.notes,
   });
 
   // ------------------------------------------------------------ indeks anak
@@ -137,6 +154,11 @@ function main() {
   const regenciesByProvince = groupBy(regencies, 'province_id');
   const districtsByRegency = groupBy(districts, 'regency_id');
   const villagesByDistrict = groupBy(villages, 'district_id');
+  const islandsByProvince = groupBy(islands, 'province_id');
+  const islandsByRegency = groupBy(
+    islands.filter((row) => row.regency_id !== ''),
+    'regency_id'
+  );
 
   // -------------------------------------------------------------- daftar
   console.log('Menulis daftar ...');
@@ -191,6 +213,20 @@ function main() {
   for (const row of villages)
     writeJson(path.join(API, 'village', `${safeId(row.id, 'village/')}.json`), village(row));
 
+  writeJson(path.join(API, 'islands.json'), islands.map(island));
+  for (const [provinceId, rows] of islandsByProvince)
+    writeJson(
+      path.join(API, 'islands', 'province', `${safeId(provinceId, 'islands/province/')}.json`),
+      rows.map(island)
+    );
+  for (const [regencyId, rows] of islandsByRegency)
+    writeJson(
+      path.join(API, 'islands', 'regency', `${safeId(regencyId, 'islands/regency/')}.json`),
+      rows.map(island)
+    );
+  for (const row of islands)
+    writeJson(path.join(API, 'island', `${safeId(row.id, 'island/')}.json`), island(row));
+
   // ------------------------------------------------------ indeks pencarian
   console.log('Menulis indeks pencarian ...');
   const searchIndex = [
@@ -212,6 +248,7 @@ function main() {
     regencies: { rows: regencies, shape: regency },
     districts: { rows: districts, shape: district },
     villages: { rows: villages, shape: village },
+    islands: { rows: islands, shape: island },
   };
 
   fs.mkdirSync(DOWNLOAD, { recursive: true });
@@ -236,7 +273,11 @@ function main() {
     }))
   );
 
-  fs.writeFileSync(path.join(DOWNLOAD, 'wilayah.sql'), buildSql({ provinces, regencies, districts, villages }), 'utf8');
+  fs.writeFileSync(
+    path.join(DOWNLOAD, 'wilayah.sql'),
+    buildSql({ provinces, regencies, districts, villages, islands }),
+    'utf8'
+  );
 
   // ------------------------------------------------------------------ meta
   const info = {
@@ -253,6 +294,10 @@ function main() {
       villages: villages.length,
       villages_desa: villages.filter((v) => v.type === 'DESA').length,
       villages_kelurahan: villages.filter((v) => v.type === 'KELURAHAN').length,
+      villages_with_postal_code: villages.filter((v) => v.postal_code !== '').length,
+      islands: islands.length,
+      islands_inhabited: islands.filter((i) => i.status === 'BERPENGHUNI').length,
+      islands_uninhabited: islands.filter((i) => i.status === 'TIDAK BERPENGHUNI').length,
     },
     sources: sources.sources,
   };
@@ -272,7 +317,7 @@ function main() {
   );
 }
 
-function buildSql({ provinces, regencies, districts, villages }) {
+function buildSql({ provinces, regencies, districts, villages, islands }) {
   /**
    * Menggandakan apostrof sesuai standar SQL.
    *
@@ -323,7 +368,21 @@ function buildSql({ provinces, regencies, districts, villages }) {
     '  code        VARCHAR(13) NOT NULL,',
     '  district_id VARCHAR(7)  NOT NULL,',
     '  name        VARCHAR(100) NOT NULL,',
-    '  type        VARCHAR(10) NOT NULL',
+    '  type        VARCHAR(10) NOT NULL,',
+    '  postal_code VARCHAR(5)',
+    ');',
+    '',
+    'CREATE TABLE islands (',
+    '  id          VARCHAR(9)  NOT NULL PRIMARY KEY,',
+    '  code        VARCHAR(11) NOT NULL,',
+    '  province_id VARCHAR(2)  NOT NULL,',
+    '  regency_id  VARCHAR(4),',
+    '  name        VARCHAR(100) NOT NULL,',
+    '  latitude    DECIMAL(10,6),',
+    '  longitude   DECIMAL(10,6),',
+    '  status      VARCHAR(20),',
+    '  area_km2    DECIMAL(12,4),',
+    '  notes       VARCHAR(255)',
     ');',
     '',
   ];
@@ -336,7 +395,16 @@ function buildSql({ provinces, regencies, districts, villages }) {
       lines.push(`INSERT INTO ${table} (${columns.join(', ')}) VALUES`);
       lines.push(
         slice
-          .map((row) => '(' + pick(row).map((v) => `'${esc(v)}'`).join(',') + ')')
+          .map(
+            (row) =>
+              '(' +
+              pick(row)
+                // Kolom kosong ditulis NULL, bukan string kosong, supaya
+                // "belum ada datanya" tidak tertukar dengan "nilainya kosong".
+                .map((v) => (v === '' || v == null ? 'NULL' : `'${esc(v)}'`))
+                .join(',') +
+              ')'
+          )
           .join(',\n') + ';'
       );
     }
@@ -350,9 +418,21 @@ function buildSql({ provinces, regencies, districts, villages }) {
   insert('districts', ['id', 'code', 'regency_id', 'name'], districts, (r) => [
     r.id, r.code, r.regency_id, r.name,
   ]);
-  insert('villages', ['id', 'code', 'district_id', 'name', 'type'], villages, (r) => [
-    r.id, r.code, r.district_id, r.name, r.type,
-  ]);
+  insert(
+    'villages',
+    ['id', 'code', 'district_id', 'name', 'type', 'postal_code'],
+    villages,
+    (r) => [r.id, r.code, r.district_id, r.name, r.type, r.postal_code]
+  );
+  insert(
+    'islands',
+    ['id', 'code', 'province_id', 'regency_id', 'name', 'latitude', 'longitude', 'status', 'area_km2', 'notes'],
+    islands,
+    (r) => [
+      r.id, r.code, r.province_id, r.regency_id, r.name,
+      r.latitude, r.longitude, r.status, r.area_km2, r.notes,
+    ]
+  );
 
   return lines.join('\n');
 }

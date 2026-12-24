@@ -1,7 +1,7 @@
 {
   "note": "Perubahan yang diterapkan atas data hulu saat impor. Daftar ini dibangkitkan ulang setiap kali \"npm run import\" dijalankan.",
-  "generated_at": "2026-12-24T04:05:20.414Z",
-  "count": 9,
+  "generated_at": "2026-12-24T04:20:59.093Z",
+  "count": 16,
   "corrections": [
     {
       "code": "31.72",
@@ -36,6 +36,55 @@
       "field": "name",
       "from": "Bukit Harapan ",
       "to": "Bukit Harapan",
+      "reason": "spasi berlebih atau karakter kendali dirapikan"
+    },
+    {
+      "code": "31.01.40075",
+      "field": "name",
+      "from": "Pulau Pantara  Barat",
+      "to": "Pulau Pantara Barat",
+      "reason": "spasi berlebih atau karakter kendali dirapikan"
+    },
+    {
+      "code": "72.04.40037",
+      "field": "notes",
+      "from": "PPKT, Penyesuaian koordinat semula 00°59'55\" U  120°12'50\" T menjadi 00°58'45.99\" U 120°14'28.00\" T.",
+      "to": "PPKT, Penyesuaian koordinat semula 00°59'55\" U 120°12'50\" T menjadi 00°58'45.99\" U 120°14'28.00\" T.",
+      "reason": "spasi berlebih atau karakter kendali dirapikan"
+    },
+    {
+      "code": "72.04.40062",
+      "field": "notes",
+      "from": "PPKT, Penyesuaian koordinat semula 01°20'16.00\" U  120°47'31\" T menjadi 01°20'10.00\" U 120°47'46.00\" T.",
+      "to": "PPKT, Penyesuaian koordinat semula 01°20'16.00\" U 120°47'31\" T menjadi 01°20'10.00\" U 120°47'46.00\" T.",
+      "reason": "spasi berlebih atau karakter kendali dirapikan"
+    },
+    {
+      "code": "91.03.40008",
+      "field": "notes",
+      "from": "Penyesuaian koordinat semula 02°24'49.61\" S 140°13'44.25\" T menjadi 02°24'05.06\" S  140°15'14.51\" T.",
+      "to": "Penyesuaian koordinat semula 02°24'49.61\" S 140°13'44.25\" T menjadi 02°24'05.06\" S 140°15'14.51\" T.",
+      "reason": "spasi berlebih atau karakter kendali dirapikan"
+    },
+    {
+      "code": "91.03.40018",
+      "field": "notes",
+      "from": "Penyesuaian koordinat semula 02°21'03.29\" S  140°09'25.42\" T menjadi 02°21'03.02\" S  140°09'25.71\" T.",
+      "to": "Penyesuaian koordinat semula 02°21'03.29\" S 140°09'25.42\" T menjadi 02°21'03.02\" S 140°09'25.71\" T.",
+      "reason": "spasi berlebih atau karakter kendali dirapikan"
+    },
+    {
+      "code": "92.03.40117",
+      "field": "notes",
+      "from": "Penyesuaian koordinat semula 02°37'16.64\" S  132°26'23.48\" T menjadi 02°37'37.67\" S  132°26'23.51\" T.",
+      "to": "Penyesuaian koordinat semula 02°37'16.64\" S 132°26'23.48\" T menjadi 02°37'37.67\" S 132°26'23.51\" T.",
+      "reason": "spasi berlebih atau karakter kendali dirapikan"
+    },
+    {
+      "code": "92.07.40022",
+      "field": "notes",
+      "from": "Penyesuaian koordinat semula 01°53'21.86\" S  132°08'36.70\" T menjadi 01°53'21.89\" S  134°08'36.93\" T.",
+      "to": "Penyesuaian koordinat semula 01°53'21.86\" S 132°08'36.70\" T menjadi 01°53'21.89\" S 134°08'36.93\" T.",
       "reason": "spasi berlebih atau karakter kendali dirapikan"
     },
     {

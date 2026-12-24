@@ -13,13 +13,24 @@
 const fs = require('fs');
 const path = require('path');
 
-const BASE = 'https://raw.githubusercontent.com/cahyadsn/wilayah/master/db/';
-const FILES = ['wilayah.sql', 'wilayah_level_1_2.sql'];
+/**
+ * Berkas sumber beserta repositori asalnya. Semuanya berlisensi MIT dan
+ * dirawat oleh cahyadsn.
+ */
+const FILES = {
+  'wilayah.sql': 'cahyadsn/wilayah/master/db/wilayah.sql',
+  'wilayah_level_1_2.sql': 'cahyadsn/wilayah/master/db/wilayah_level_1_2.sql',
+  'wilayah_pulau.sql': 'cahyadsn/wilayah/master/db/wilayah_pulau.sql',
+  'wilayah_kodepos.sql': 'cahyadsn/wilayah_kodepos/master/db/wilayah_kodepos.sql',
+  'wilayah_2022.sql': 'cahyadsn/wilayah/master/db/archive/wilayah_2022.sql',
+};
+
+const BASE = 'https://raw.githubusercontent.com/';
 
 const CACHE = path.join(__dirname, '..', '.cache');
 
 async function download(name) {
-  const url = BASE + name;
+  const url = BASE + FILES[name];
   process.stdout.write(`Mengunduh ${name} ... `);
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url} menjawab HTTP ${res.status}`);
@@ -30,7 +41,7 @@ async function download(name) {
 
 async function main() {
   fs.mkdirSync(CACHE, { recursive: true });
-  for (const name of FILES) await download(name);
+  for (const name of Object.keys(FILES)) await download(name);
   console.log('\nSelesai. Lanjutkan dengan "npm run import".');
 }
 

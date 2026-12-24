@@ -90,6 +90,19 @@ function checkNoOrphanParents(parents, children, key, parentName, childName) {
  */
 const NAME_ALLOWED = /^[A-Za-zÀ-ÿ0-9 '’(),\-./]+$/;
 
+/**
+ * Batas kewajaran koordinat, dilonggarkan sedikit dari batas sebenarnya.
+ *
+ * Titik paling utara Indonesia adalah Pulau Rondo di Sabang pada sekitar
+ * 6,07° LU, paling selatan Pulau Pamana di Rote pada sekitar 11,0° LS, paling
+ * barat Pulau Benggala pada sekitar 95,0° BT, dan paling timur perbatasan
+ * Papua pada 141,0° BT. Nilai di luar ini hampir pasti salah ketik.
+ */
+const LAT_MIN = -11.2;
+const LAT_MAX = 6.2;
+const LNG_MIN = 94.5;
+const LNG_MAX = 141.5;
+
 /** Awalan yang membuat aplikasi lembar sebar memperlakukan sel sebagai rumus. */
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
@@ -141,6 +154,7 @@ function main() {
   const regencies = readCsv('regencies.csv');
   const districts = readCsv('districts.csv');
   const villages = readCsv('villages.csv');
+  const islands = readCsv('islands.csv');
   const meta = readCsv('meta.csv');
 
   for (const [rows, name, parts] of [
@@ -187,9 +201,59 @@ function main() {
       fail(`meta: ibu kota ${row.code} memuat karakter tak dikenal — "${row.capital}"`);
   }
 
+  // Pulau: kode berpola dua digit provinsi, dua digit kabupaten/kota, lalu
+  // lima digit nomor urut, jadi polanya berbeda dari wilayah administratif.
+  const ISLAND_CODE = /^\d{2}\.\d{2}\.\d{5}$/;
+  const ISLAND_STATUS = new Set(['BERPENGHUNI', 'TIDAK BERPENGHUNI', '']);
+  checkUnique(islands, 'islands');
+  checkIdMatchesCode(islands, 'islands');
+  checkNames(islands, 'islands');
+  for (const row of islands) {
+    if (!ISLAND_CODE.test(row.code))
+      fail(`islands: kode ${row.code} tidak sesuai pola`);
+    if (!ISLAND_STATUS.test && !ISLAND_STATUS.has(row.status))
+      fail(`islands: status ${row.code} tidak dikenal — "${row.status}"`);
+    for (const column of ['latitude', 'longitude', 'area_km2']) {
+      const value = row[column];
+      if (value !== '' && !/^-?\d+(\.\d+)?$/.test(value))
+        fail(`islands: ${column} pada ${row.code} bukan angka — "${value}"`);
+    }
+    const lat = Number(row.latitude);
+    const lng = Number(row.longitude);
+    if (row.latitude !== '' && (lat < LAT_MIN || lat > LAT_MAX))
+      warn(`islands: lintang ${row.code} di luar wilayah Indonesia — ${lat}`);
+    if (row.longitude !== '' && (lng < LNG_MIN || lng > LNG_MAX))
+      warn(`islands: bujur ${row.code} di luar wilayah Indonesia — ${lng}`);
+    // Catatan adalah teks bebas dan memuat notasi koordinat seperti
+    // 02°52'10.00" U, jadi daftar karakter nama tidak berlaku di sini.
+    // Yang dicegah hanya yang berbahaya saat ditulis ke CSV, SQL, atau HTML.
+    if (row.notes !== '') {
+      if (/[<>&\\]/.test(row.notes) || /[\u0000-\u001f\u007f]/.test(row.notes))
+        fail(`islands: catatan ${row.code} memuat karakter terlarang`);
+      if (FORMULA_PREFIX.test(row.notes))
+        fail(`islands: catatan ${row.code} diawali karakter rumus`);
+    }
+  }
+
+  // Kode pos: lima angka, atau kosong bila data hulu belum punya.
+  for (const row of villages) {
+    if (row.postal_code !== '' && !/^\d{5}$/.test(row.postal_code))
+      fail(`villages: kode pos ${row.code} tidak berupa lima angka — "${row.postal_code}"`);
+  }
+
   checkParent(regencies, 'regencies', 'province_code', provinces, 'provinsi');
   checkParent(districts, 'districts', 'regency_code', regencies, 'kabupaten/kota');
   checkParent(villages, 'villages', 'district_code', districts, 'kecamatan');
+  checkParent(islands, 'islands', 'province_code', provinces, 'provinsi');
+  // Pulau yang tercatat hanya di tingkat provinsi tidak punya kabupaten/kota,
+  // jadi hanya yang terisi yang dicocokkan.
+  checkParent(
+    islands.filter((row) => row.regency_code !== ''),
+    'islands',
+    'regency_code',
+    regencies,
+    'kabupaten/kota'
+  );
 
   checkNoOrphanParents(provinces, regencies, 'province_code', 'Provinsi', 'kabupaten/kota');
   checkNoOrphanParents(regencies, districts, 'regency_code', 'Kabupaten/kota', 'kecamatan');
@@ -217,9 +281,9 @@ function main() {
       fail(`meta: kode ${row.code} bukan provinsi maupun kabupaten/kota`);
     const lat = Number(row.latitude);
     const lng = Number(row.longitude);
-    if (row.latitude !== '' && (lat < -11 || lat > 6))
+    if (row.latitude !== '' && (lat < LAT_MIN || lat > LAT_MAX))
       warn(`meta: lintang ${row.code} di luar wilayah Indonesia — ${lat}`);
-    if (row.longitude !== '' && (lng < 95 || lng > 141))
+    if (row.longitude !== '' && (lng < LNG_MIN || lng > LNG_MAX))
       warn(`meta: bujur ${row.code} di luar wilayah Indonesia — ${lng}`);
   }
   for (const row of [...provinces, ...regencies]) {
@@ -233,6 +297,7 @@ function main() {
   console.log(`  kabupaten/kota    ${regencies.length.toLocaleString('id-ID').padStart(7)}`);
   console.log(`  kecamatan         ${districts.length.toLocaleString('id-ID').padStart(7)}`);
   console.log(`  desa/kelurahan    ${villages.length.toLocaleString('id-ID').padStart(7)}`);
+  console.log(`  pulau             ${islands.length.toLocaleString('id-ID').padStart(7)}`);
   console.log(`  metadata          ${meta.length.toLocaleString('id-ID').padStart(7)}`);
 
   if (warnings.length) {

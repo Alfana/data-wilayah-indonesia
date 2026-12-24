@@ -13,7 +13,13 @@
       "name": "cahyadsn/wilayah",
       "url": "https://github.com/cahyadsn/wilayah",
       "license": "MIT",
-      "used_for": "kode dan nama wilayah, titik koordinat, ibu kota, elevasi, zona waktu, luas, jumlah penduduk"
+      "used_for": "kode dan nama wilayah, titik koordinat, ibu kota, elevasi, zona waktu, luas, jumlah penduduk, data pulau"
+    },
+    {
+      "name": "cahyadsn/wilayah_kodepos",
+      "url": "https://github.com/cahyadsn/wilayah_kodepos",
+      "license": "MIT",
+      "used_for": "kode pos per desa/kelurahan"
     },
     {
       "name": "Direktorat Jenderal Bina Administrasi Kewilayahan, Kementerian Dalam Negeri",

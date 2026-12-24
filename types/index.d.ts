@@ -58,6 +58,9 @@ export interface District {
   name: string;
 }
 
+/** Status penghunian pulau menurut Kepmendagri. */
+export type IslandStatus = 'BERPENGHUNI' | 'TIDAK BERPENGHUNI';
+
 export interface Village {
   /** Contoh: "3273011001". */
   id: string;
@@ -67,6 +70,28 @@ export interface Village {
   district_code: string;
   name: string;
   type: VillageType;
+  /** Lima angka. Null bila data hulu belum mencatatnya. */
+  postal_code: string | null;
+}
+
+export interface Island {
+  /** Contoh: "110140001". */
+  id: string;
+  /** Contoh: "11.01.40001". */
+  code: string;
+  province_id: string;
+  province_code: string;
+  /** Null bila pulau tercatat di tingkat provinsi saja. */
+  regency_id: string | null;
+  /** Null bila pulau tercatat di tingkat provinsi saja. */
+  regency_code: string | null;
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
+  status: IslandStatus | null;
+  area_km2: number | null;
+  /** Catatan resmi, biasanya penyesuaian koordinat atau status PPKT. */
+  notes: string | null;
 }
 
 /** Jawaban endpoint api/province/{id}.json */
@@ -80,6 +105,9 @@ export type DistrictDetail = District & { villages_count: number };
 
 /** Jawaban endpoint api/village/{id}.json */
 export type VillageDetail = Village;
+
+/** Jawaban endpoint api/island/{id}.json */
+export type IslandDetail = Island;
 
 /** Jawaban endpoint api/search-index.json */
 export interface SearchIndex {
@@ -110,6 +138,10 @@ export interface Meta {
     villages: number;
     villages_desa: number;
     villages_kelurahan: number;
+    villages_with_postal_code: number;
+    islands: number;
+    islands_inhabited: number;
+    islands_uninhabited: number;
   };
   sources: Array<{
     name: string;

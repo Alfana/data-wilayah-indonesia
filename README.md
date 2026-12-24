@@ -12,6 +12,7 @@ Tanpa kunci API, tanpa batas permintaan, tanpa basis data. Isinya berkas JSON bi
 | Kecamatan | 7.285 |
 | Desa | 75.266 |
 | Kelurahan | 8.496 |
+| Pulau | 17.374 |
 
 **Dokumentasi dan demo:** <https://alfana.github.io/data-wilayah-indonesia/>
 
@@ -44,6 +45,9 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
 | `api/regencies/{provinceId}.json` | kabupaten/kota dalam satu provinsi |
 | `api/districts/{regencyId}.json` | kecamatan dalam satu kabupaten/kota |
 | `api/villages/{districtId}.json` | desa/kelurahan dalam satu kecamatan |
+| `api/islands.json` | 17.374 pulau, seluruh Indonesia |
+| `api/islands/province/{provinceId}.json` | pulau dalam satu provinsi |
+| `api/islands/regency/{regencyId}.json` | pulau dalam satu kabupaten/kota |
 
 ### Rincian satu wilayah
 
@@ -52,7 +56,8 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
 | `api/province/{id}.json` | provinsi, termasuk ibu kota, koordinat, luas, penduduk |
 | `api/regency/{id}.json` | kabupaten/kota, dengan metadata yang sama |
 | `api/district/{id}.json` | kecamatan |
-| `api/village/{id}.json` | desa/kelurahan |
+| `api/village/{id}.json` | desa/kelurahan, termasuk kode pos |
+| `api/island/{id}.json` | pulau, termasuk koordinat, luas, dan status penghunian |
 
 ### Lain-lain
 
@@ -101,6 +106,28 @@ Setiap wilayah punya `id` dan `code`, dan keduanya selalu disertakan.
 
 Panjang `id` menentukan tingkatannya: 2 digit provinsi, 4 digit kabupaten/kota, 6 digit kecamatan, 10 digit desa/kelurahan. Kode induk adalah awalan kode anaknya, jadi `3273011001` pasti berada di kecamatan `327301`, kabupaten/kota `3273`, provinsi `32`. Sifat ini membuat penyaringan bisa dilakukan tanpa memanggil endpoint tambahan.
 
+### Kode pos
+
+Setiap desa dan kelurahan membawa `postal_code` berupa lima angka. Seluruh 83.762
+baris sudah terisi. Nilainya `null` bila suatu saat data hulu belum mencatatnya.
+
+Satu kode pos sering dipakai oleh banyak desa, dan beberapa desa besar dilayani
+lebih dari satu kode pos. Yang tercatat di sini adalah satu kode pos utama per
+desa, jadi jangan dipakai sebagai satu-satunya penentu alamat.
+
+### Pulau
+
+Pulau berkode `PP.KK.NNNNN`: dua digit provinsi, dua digit kabupaten/kota, lalu
+lima digit nomor urut. Bila bagian kabupaten/kota berupa `00`, pulau itu tercatat
+di tingkat provinsi dan belum dibagi ke kabupaten/kota mana pun — pada JSON,
+`regency_id` dan `regency_code` bernilai `null`. Ada 56 pulau seperti itu.
+
+Status penghunian bernilai `BERPENGHUNI` (1.588 pulau), `TIDAK BERPENGHUNI`
+(12.985 pulau), atau `null` bila belum tercatat (2.801 pulau).
+
+Kolom `notes` memuat catatan resmi, umumnya penyesuaian koordinat atau penanda
+PPKT, yaitu Pulau Kecil Terluar.
+
 ### Jenis wilayah
 
 `type` pada kabupaten/kota bernilai `KABUPATEN` atau `KOTA`. Pada desa/kelurahan bernilai `DESA` atau `KELURAHAN`, diturunkan dari kode urut sesuai aturan Kemendagri: kelurahan berkode urut `1xxx`, desa `2xxx`.
@@ -112,7 +139,8 @@ Panjang `id` menentukan tingkatannya: 2 digit provinsi, 4 digit kabupaten/kota, 
 | `download/provinces.csv` · `.json` | provinsi |
 | `download/regencies.csv` · `.json` | kabupaten/kota |
 | `download/districts.csv` · `.json` | kecamatan |
-| `download/villages.csv` · `.json` | desa/kelurahan |
+| `download/villages.csv` · `.json` | desa/kelurahan, berikut kode pos |
+| `download/islands.csv` · `.json` | pulau |
 | `download/meta.csv` | ibu kota, koordinat, elevasi, zona waktu, luas, penduduk |
 | `download/nested.json` | seluruh hierarki dalam satu berkas bersarang |
 | `download/wilayah.sql` | skema dan isi tabel untuk MySQL, MariaDB, PostgreSQL, atau SQLite |
