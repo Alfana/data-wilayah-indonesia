@@ -49,6 +49,22 @@ function writeJson(file, value) {
   fs.writeFileSync(file, JSON.stringify(value), 'utf8');
 }
 
+/**
+ * Menjaga agar nilai yang dipakai sebagai nama berkas benar-benar angka.
+ *
+ * `npm run validate` sudah menolak yang bukan, tetapi build harus tetap aman
+ * bila dijalankan sendiri tanpa validasi lebih dulu: satu nilai berisi "../"
+ * cukup untuk menulis berkas di luar dist/.
+ */
+function safeId(value, context) {
+  if (!/^\d+$/.test(value)) {
+    throw new Error(
+      `Nilai id tidak aman dipakai sebagai nama berkas pada ${context}: ${JSON.stringify(value)}`
+    );
+  }
+  return value;
+}
+
 function num(value) {
   if (value === '' || value === undefined || value === null) return null;
   const n = Number(value);
@@ -129,17 +145,26 @@ function main() {
   writeJson(path.join(API, 'districts.json'), districts.map(district));
 
   for (const [provinceId, rows] of regenciesByProvince)
-    writeJson(path.join(API, 'regencies', `${provinceId}.json`), rows.map(regency));
+    writeJson(
+      path.join(API, 'regencies', `${safeId(provinceId, 'regencies/')}.json`),
+      rows.map(regency)
+    );
   for (const [regencyId, rows] of districtsByRegency)
-    writeJson(path.join(API, 'districts', `${regencyId}.json`), rows.map(district));
+    writeJson(
+      path.join(API, 'districts', `${safeId(regencyId, 'districts/')}.json`),
+      rows.map(district)
+    );
   for (const [districtId, rows] of villagesByDistrict)
-    writeJson(path.join(API, 'villages', `${districtId}.json`), rows.map(village));
+    writeJson(
+      path.join(API, 'villages', `${safeId(districtId, 'villages/')}.json`),
+      rows.map(village)
+    );
 
   // -------------------------------------------------------------- detail
   console.log('Menulis detail ...');
   for (const row of provinces) {
     const children = regenciesByProvince.get(row.id) ?? [];
-    writeJson(path.join(API, 'province', `${row.id}.json`), {
+    writeJson(path.join(API, 'province', `${safeId(row.id, 'province/')}.json`), {
       ...province(row),
       ...shapeMeta(row.code),
       regencies_count: children.length,
@@ -148,7 +173,7 @@ function main() {
 
   for (const row of regencies) {
     const children = districtsByRegency.get(row.id) ?? [];
-    writeJson(path.join(API, 'regency', `${row.id}.json`), {
+    writeJson(path.join(API, 'regency', `${safeId(row.id, 'regency/')}.json`), {
       ...regency(row),
       ...shapeMeta(row.code),
       districts_count: children.length,
@@ -157,14 +182,14 @@ function main() {
 
   for (const row of districts) {
     const children = villagesByDistrict.get(row.id) ?? [];
-    writeJson(path.join(API, 'district', `${row.id}.json`), {
+    writeJson(path.join(API, 'district', `${safeId(row.id, 'district/')}.json`), {
       ...district(row),
       villages_count: children.length,
     });
   }
 
   for (const row of villages)
-    writeJson(path.join(API, 'village', `${row.id}.json`), village(row));
+    writeJson(path.join(API, 'village', `${safeId(row.id, 'village/')}.json`), village(row));
 
   // ------------------------------------------------------ indeks pencarian
   console.log('Menulis indeks pencarian ...');

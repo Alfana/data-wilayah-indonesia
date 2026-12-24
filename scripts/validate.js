@@ -55,12 +55,20 @@ function checkIdMatchesCode(rows, name) {
 /** Memastikan setiap baris punya induk yang benar-benar ada. */
 function checkParent(rows, name, parentKey, parents, parentName) {
   const known = new Set(parents.map((p) => p.code));
+  const idKey = parentKey.replace('_code', '_id');
+
   for (const row of rows) {
     const parent = row[parentKey];
     if (!known.has(parent))
       fail(`${name}: ${row.code} menunjuk ${parentName} ${parent} yang tidak ada`);
     if (!row.code.startsWith(parent + '.'))
       fail(`${name}: kode ${row.code} tidak bersarang di bawah ${parent}`);
+
+    // Kolom id induk dipakai sebagai nama berkas saat build, jadi harus benar
+    // dan harus angka murni. Nilai seperti "../x" akan menulis di luar dist/.
+    const expected = parent.replace(/\./g, '');
+    if (row[idKey] !== expected)
+      fail(`${name}: ${idKey} pada ${row.code} bernilai "${row[idKey]}", seharusnya "${expected}"`);
   }
 }
 
