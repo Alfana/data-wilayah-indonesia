@@ -23,7 +23,25 @@ const pkg = require(path.join(ROOT, 'package.json'));
 const sources = require(path.join(ROOT, 'data', 'sources.json'));
 
 function readCsv(name) {
-  return csv.parse(fs.readFileSync(path.join(DATA, name), 'utf8'));
+  return csv.parseStrict(
+    fs.readFileSync(path.join(DATA, name), 'utf8'),
+    csv.HEADERS[name],
+    `data/${name}`
+  );
+}
+
+/**
+ * Menulis ulang CSV unduhan dari baris yang sudah dibaca dan diperiksa, bukan
+ * menyalin berkas aslinya. Dengan begitu yang terbit persis sama dengan yang
+ * divalidasi, bukan sekadar berkas yang kebetulan ada di folder data/.
+ */
+function writeCsv(name, rows) {
+  const header = csv.HEADERS[name];
+  fs.writeFileSync(
+    path.join(DOWNLOAD, name),
+    csv.stringify(header, rows.map((row) => header.map((key) => row[key]))),
+    'utf8'
+  );
 }
 
 function writeJson(file, value) {
@@ -171,11 +189,12 @@ function main() {
     villages: { rows: villages, shape: village },
   };
 
+  fs.mkdirSync(DOWNLOAD, { recursive: true });
   for (const [name, { rows, shape }] of Object.entries(sets)) {
     writeJson(path.join(DOWNLOAD, `${name}.json`), rows.map(shape));
-    fs.copyFileSync(path.join(DATA, `${name}.csv`), path.join(DOWNLOAD, `${name}.csv`));
+    writeCsv(`${name}.csv`, rows);
   }
-  fs.copyFileSync(path.join(DATA, 'meta.csv'), path.join(DOWNLOAD, 'meta.csv'));
+  writeCsv('meta.csv', metaRows);
 
   // Satu berkas bersarang untuk yang ingin memuat semuanya sekaligus.
   writeJson(

@@ -21,8 +21,17 @@ const warnings = [];
 const fail = (msg) => errors.push(msg);
 const warn = (msg) => warnings.push(msg);
 
+/**
+ * Membaca CSV dengan bentuk yang ditegakkan: header harus persis, dan setiap
+ * baris harus punya jumlah kolom yang sama. Berkas yang bentuknya meleset
+ * dianggap kesalahan, bukan sesuatu yang boleh ditebak maksudnya.
+ */
 function readCsv(name) {
-  return csv.parse(fs.readFileSync(path.join(DATA, name), 'utf8'));
+  return csv.parseStrict(
+    fs.readFileSync(path.join(DATA, name), 'utf8'),
+    csv.HEADERS[name],
+    `data/${name}`
+  );
 }
 
 /** Memastikan tidak ada kode ganda. */

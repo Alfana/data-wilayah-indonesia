@@ -29,10 +29,12 @@ function escape(value) {
 }
 
 /**
- * @param {string} text isi berkas CSV, baris pertama dianggap header
- * @returns {Array<Record<string, string>>}
+ * Membaca CSV menjadi array baris mentah, termasuk baris header.
+ *
+ * @param {string} text
+ * @returns {string[][]}
  */
-function parse(text) {
+function parseRows(text) {
   const rows = [];
   let field = '';
   let row = [];
@@ -75,11 +77,72 @@ function parse(text) {
     rows.push(row);
   }
 
-  if (rows.length === 0) return [];
-  const header = rows.shift();
-  return rows
-    .filter((r) => r.some((cell) => cell !== ''))
-    .map((r) => Object.fromEntries(header.map((key, idx) => [key, r[idx] ?? ''])));
+  return rows.filter((r) => r.some((cell) => cell !== ''));
 }
 
-module.exports = { stringify, parse };
+/**
+ * @param {string} text isi berkas CSV, baris pertama dianggap header
+ * @returns {Array<Record<string, string>>}
+ */
+function parse(text) {
+  const rows = parseRows(text);
+  if (rows.length === 0) return [];
+  const header = rows.shift();
+  return rows.map((r) => Object.fromEntries(header.map((key, idx) => [key, r[idx] ?? ''])));
+}
+
+/**
+ * Seperti parse(), tetapi menolak berkas yang bentuknya tidak persis seperti
+ * yang diharapkan.
+ *
+ * Pembaca yang memaafkan membuka celah: baris dengan jumlah kolom keliru akan
+ * terbaca dengan nilai bergeser atau kosong, lolos pemeriksaan, lalu tetap
+ * terbit apa adanya. Di sini bentuknya ditegakkan supaya yang diperiksa dan
+ * yang diterbitkan benar-benar sama.
+ *
+ * @param {string} text
+ * @param {string[]} expectedHeader urutan kolom yang diwajibkan
+ * @param {string} label nama berkas, untuk pesan kesalahan
+ * @returns {Array<Record<string, string>>}
+ */
+function parseStrict(text, expectedHeader, label) {
+  const rows = parseRows(text);
+  if (rows.length === 0) throw new Error(`${label}: berkas kosong`);
+
+  const header = rows.shift();
+  if (header.join(',') !== expectedHeader.join(',')) {
+    throw new Error(
+      `${label}: header "${header.join(',')}" tidak sesuai, seharusnya "${expectedHeader.join(',')}"`
+    );
+  }
+
+  return rows.map((row, index) => {
+    if (row.length !== expectedHeader.length) {
+      throw new Error(
+        `${label}: baris ${index + 2} punya ${row.length} kolom, seharusnya ${expectedHeader.length}`
+      );
+    }
+    return Object.fromEntries(expectedHeader.map((key, i) => [key, row[i]]));
+  });
+}
+
+/** Susunan kolom resmi setiap berkas di folder data/. */
+const HEADERS = {
+  'provinces.csv': ['code', 'id', 'name'],
+  'regencies.csv': ['code', 'id', 'province_code', 'province_id', 'name', 'type'],
+  'districts.csv': ['code', 'id', 'regency_code', 'regency_id', 'name'],
+  'villages.csv': ['code', 'id', 'district_code', 'district_id', 'name', 'type'],
+  'meta.csv': [
+    'code',
+    'id',
+    'capital',
+    'latitude',
+    'longitude',
+    'elevation_m',
+    'timezone_utc_offset',
+    'area_km2',
+    'population',
+  ],
+};
+
+module.exports = { stringify, parse, parseRows, parseStrict, HEADERS };
