@@ -253,26 +253,41 @@ function main() {
     meta
   );
 
-  fs.writeFileSync(
-    path.join(DATA, 'corrections.json'),
-    JSON.stringify(
-      {
-        note:
-          'Perubahan yang diterapkan atas data hulu saat impor. Daftar ini dibangkitkan ulang setiap kali "npm run import" dijalankan.',
-        generated_at: new Date().toISOString(),
-        count: corrections.length,
-        corrections,
-      },
-      null,
-      2
-    ) + '\n',
-    'utf8'
-  );
+  writeCorrections(corrections);
   console.log(
     `  tulis data/corrections.json — ${corrections.length} koreksi atas data hulu`
   );
 
   console.log('\nSelesai.');
+}
+
+// generated_at menandai kapan daftar koreksi terakhir BERUBAH, bukan kapan
+// skrip terakhir dijalankan. Kalau stempel waktu ditulis ulang setiap impor,
+// berkas ini selalu berbeda dari yang ada di git meski isinya sama, sehingga
+// pemeriksaan data hulu mengira ada pembaruan dan membuka pull request kosong
+// setiap minggu. Karena itu nilai lama dipertahankan selama koreksinya sama.
+function writeCorrections(corrections) {
+  const target = path.join(DATA, 'corrections.json');
+  const isi = {
+    note:
+      'Perubahan yang diterapkan atas data hulu saat impor. Daftar ini dibangkitkan ulang setiap kali "npm run import" dijalankan.',
+    generated_at: new Date().toISOString(),
+    count: corrections.length,
+    corrections,
+  };
+
+  try {
+    const lama = JSON.parse(fs.readFileSync(target, 'utf8'));
+    const samaIsinya =
+      JSON.stringify(lama.corrections) === JSON.stringify(corrections);
+    if (samaIsinya && typeof lama.generated_at === 'string') {
+      isi.generated_at = lama.generated_at;
+    }
+  } catch (e) {
+    // Berkas belum ada atau rusak: pakai stempel waktu sekarang.
+  }
+
+  fs.writeFileSync(target, JSON.stringify(isi, null, 2) + '\n', 'utf8');
 }
 
 function write(name, header, rows) {

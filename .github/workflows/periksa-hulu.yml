@@ -19,9 +19,9 @@ jobs:
   periksa:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
 
@@ -62,10 +62,35 @@ jobs:
           git push --set-upstream origin "$BRANCH"
 
           # Jangan membuat PR kedua bila yang lama masih terbuka.
-          if [ -z "$(gh pr list --head "$BRANCH" --json number --jq '.[].number')" ]; then
-            gh pr create \
-              --title "data: perbarui dari sumber hulu $(date +%Y-%m-%d)" \
-              --body "Pembaruan otomatis dari sumber hulu. Periksa selisihnya sebelum digabungkan, terutama bila ada wilayah yang hilang atau berganti nama." \
-              --base main \
-              --head "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --json number --jq '.[].number')" ]; then
+            echo "Pull request untuk $BRANCH sudah ada."
+            exit 0
+          fi
+
+          # Pembuatan pull request oleh Actions bisa ditolak kalau setelan
+          # "Allow GitHub Actions to create and approve pull requests" mati.
+          # Cabangnya sudah terdorong, jadi pekerjaan tidak boleh dianggap
+          # gagal total: beri tahu cara menyelesaikannya secara manual.
+          if ! gh pr create \
+                --title "data: perbarui dari sumber hulu $(date +%Y-%m-%d)" \
+                --body "Pembaruan otomatis dari sumber hulu. Periksa selisihnya sebelum digabungkan, terutama bila ada wilayah yang hilang atau berganti nama." \
+                --base main \
+                --head "$BRANCH" 2> /tmp/galat-pr.txt; then
+            cat /tmp/galat-pr.txt
+            {
+              echo "### Pull request tidak dapat dibuat otomatis"
+              echo
+              echo "Cabang \`$BRANCH\` sudah terdorong dan berisi pembaruannya."
+              echo
+              echo '```'
+              cat /tmp/galat-pr.txt
+              echo '```'
+              echo
+              echo "Bila sebabnya izin, nyalakan **Settings - Actions - General -"
+              echo "Workflow permissions - Allow GitHub Actions to create and"
+              echo "approve pull requests**, lalu jalankan ulang alur kerja ini."
+              echo
+              echo "[Buat pull request secara manual](https://github.com/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1)"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
