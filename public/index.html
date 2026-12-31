@@ -68,6 +68,10 @@
   .out b { color: var(--ink); font-weight: 600; }
   .note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: .85rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; font-size: .92rem; }
   footer { margin-top: 4rem; padding-top: 1.75rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: .88rem; }
+  .lang { display: flex; gap: .4rem; justify-content: flex-end; margin-bottom: 1rem; }
+  .lang button { font: inherit; font-size: .85rem; padding: .25rem .7rem; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: var(--ink-soft); border-radius: 4px; }
+  .lang button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink-soft); font-weight: 600; }
   ul { padding-left: 1.2rem; }
   li { margin-bottom: .35rem; }
 </style>
@@ -75,65 +79,70 @@
 <body>
 <div class="wrap">
 
+<nav class="lang" aria-label="Bahasa / Language">
+  <button type="button" data-lang="id" aria-pressed="true" lang="id">Bahasa Indonesia</button>
+  <button type="button" data-lang="en" aria-pressed="false" lang="en">English</button>
+</nav>
+
 <header>
   <h1>Data Wilayah Indonesia</h1>
-  <p class="lede">
+  <p class="lede" data-en="Data and a static API for Indonesia's administrative areas, as laid down in Decree of the Minister of Home Affairs No. 300.2.2-2430 of 2025. No API key, no rate limit, no database. Just JSON files you can fetch from anywhere.">
     Data dan API statis wilayah administrasi Indonesia, sesuai Keputusan Menteri Dalam Negeri
     Nomor 300.2.2-2430 Tahun 2025. Tanpa kunci API, tanpa batas permintaan, tanpa basis data.
     Cukup berkas JSON yang bisa diambil dari mana saja.
   </p>
   <div class="stats" id="stats">
-    <div class="stat"><b>38</b><span>provinsi</span></div>
-    <div class="stat"><b>514</b><span>kabupaten/kota</span></div>
-    <div class="stat"><b>7.285</b><span>kecamatan</span></div>
-    <div class="stat"><b>83.762</b><span>desa/kelurahan</span></div>
+    <div class="stat"><b>38</b><span data-en="provinces">provinsi</span></div>
+    <div class="stat"><b>514</b><span data-en="regencies and cities">kabupaten/kota</span></div>
+    <div class="stat"><b>7.285</b><span data-en="districts">kecamatan</span></div>
+    <div class="stat"><b>83.762</b><span data-en="villages">desa/kelurahan</span></div>
   </div>
 </header>
 
-<h2>Coba langsung</h2>
+<h2 data-en="Try it">Coba langsung</h2>
 <div class="demo">
   <div class="fields">
     <div>
-      <label for="p">Provinsi</label>
+      <label for="p" data-en="Province">Provinsi</label>
       <select id="p"><option value="">Memuat…</option></select>
     </div>
     <div>
-      <label for="r">Kabupaten/Kota</label>
+      <label for="r" data-en="Regency/city">Kabupaten/Kota</label>
       <select id="r" disabled><option value="">—</option></select>
     </div>
     <div>
-      <label for="d">Kecamatan</label>
+      <label for="d" data-en="District">Kecamatan</label>
       <select id="d" disabled><option value="">—</option></select>
     </div>
     <div>
-      <label for="v">Desa/Kelurahan</label>
+      <label for="v" data-en="Village">Desa/Kelurahan</label>
       <select id="v" disabled><option value="">—</option></select>
     </div>
   </div>
   <p class="out" id="out">Pilih provinsi untuk mulai.</p>
 </div>
 
-<h2>Endpoint</h2>
-<p>Semua alamat di bawah relatif terhadap <code id="base"></code> dan menjawab dengan JSON.</p>
+<h2 data-en="Endpoints">Endpoint</h2>
+<p><span data-en="Every path below is relative to">Semua alamat di bawah relatif terhadap</span> <code id="base"></code> <span data-en="and answers with JSON.">dan menjawab dengan JSON.</span></p>
 <table>
-  <thead><tr><th>Alamat</th><th>Isi</th></tr></thead>
+  <thead><tr><th data-en="Path">Alamat</th><th data-en="Contents">Isi</th></tr></thead>
   <tbody>
-    <tr><td><code>api/provinces.json</code></td><td>38 provinsi</td></tr>
-    <tr><td><code>api/regencies.json</code></td><td>514 kabupaten/kota, seluruh Indonesia</td></tr>
-    <tr><td><code>api/districts.json</code></td><td>7.285 kecamatan, seluruh Indonesia</td></tr>
-    <tr><td><code>api/regencies/{provinceId}.json</code></td><td>kabupaten/kota dalam satu provinsi</td></tr>
-    <tr><td><code>api/districts/{regencyId}.json</code></td><td>kecamatan dalam satu kabupaten/kota</td></tr>
-    <tr><td><code>api/villages/{districtId}.json</code></td><td>desa/kelurahan dalam satu kecamatan</td></tr>
-    <tr><td><code>api/province/{id}.json</code></td><td>rincian provinsi, termasuk ibu kota dan koordinat</td></tr>
-    <tr><td><code>api/regency/{id}.json</code></td><td>rincian kabupaten/kota</td></tr>
-    <tr><td><code>api/district/{id}.json</code></td><td>rincian kecamatan</td></tr>
-    <tr><td><code>api/village/{id}.json</code></td><td>rincian desa/kelurahan</td></tr>
-    <tr><td><code>api/search-index.json</code></td><td>indeks ringkas untuk pencarian di sisi klien</td></tr>
-    <tr><td><code>api/meta.json</code></td><td>versi data, dasar hukum, dan jumlah baris</td></tr>
+    <tr><td><code>api/provinces.json</code></td><td data-en="all 38 provinces">38 provinsi</td></tr>
+    <tr><td><code>api/regencies.json</code></td><td data-en="all 514 regencies and cities">514 kabupaten/kota, seluruh Indonesia</td></tr>
+    <tr><td><code>api/districts.json</code></td><td data-en="all 7,285 districts">7.285 kecamatan, seluruh Indonesia</td></tr>
+    <tr><td><code>api/regencies/{provinceId}.json</code></td><td data-en="regencies and cities in one province">kabupaten/kota dalam satu provinsi</td></tr>
+    <tr><td><code>api/districts/{regencyId}.json</code></td><td data-en="districts in one regency or city">kecamatan dalam satu kabupaten/kota</td></tr>
+    <tr><td><code>api/villages/{districtId}.json</code></td><td data-en="villages in one district">desa/kelurahan dalam satu kecamatan</td></tr>
+    <tr><td><code>api/province/{id}.json</code></td><td data-en="one province, with its capital and coordinates">rincian provinsi, termasuk ibu kota dan koordinat</td></tr>
+    <tr><td><code>api/regency/{id}.json</code></td><td data-en="one regency or city">rincian kabupaten/kota</td></tr>
+    <tr><td><code>api/district/{id}.json</code></td><td data-en="one district">rincian kecamatan</td></tr>
+    <tr><td><code>api/village/{id}.json</code></td><td data-en="one village">rincian desa/kelurahan</td></tr>
+    <tr><td><code>api/search-index.json</code></td><td data-en="compact index for client-side search">indeks ringkas untuk pencarian di sisi klien</td></tr>
+    <tr><td><code>api/meta.json</code></td><td data-en="data version, legal basis, row counts">versi data, dasar hukum, dan jumlah baris</td></tr>
   </tbody>
 </table>
 
-<h3>Bentuk jawaban</h3>
+<h3 data-en="Shape of a response">Bentuk jawaban</h3>
 <pre><code>// api/village/1101012001.json
 {
   "id": "1101012001",
@@ -141,30 +150,40 @@
   "district_id": "110101",
   "district_code": "11.01.01",
   "name": "Keude Bakongan",
-  "type": "DESA"
+  "type": "DESA",
+  "type_en": "VILLAGE",
+  "postal_code": "23773"
 }</code></pre>
 
 <div class="note">
-  <strong>Dua bentuk kode.</strong> <code>id</code> adalah kode tanpa titik dan dipakai pada alamat endpoint.
+  <strong data-en="Two forms of the code.">Dua bentuk kode.</strong>
+  <span data-en="&lt;code&gt;id&lt;/code&gt; is the code without dots, used in endpoint paths. &lt;code&gt;code&lt;/code&gt; is the official dotted code as written in the decree. Both are always present, so you can use whichever fits your system." data-html="1"><code>id</code> adalah kode tanpa titik dan dipakai pada alamat endpoint.
   <code>code</code> adalah kode resmi bertitik seperti yang tertulis di Kepmendagri. Keduanya selalu disertakan,
-  jadi Anda bisa memakai mana pun yang cocok dengan sistem Anda.
+  jadi Anda bisa memakai mana pun yang cocok dengan sistem Anda.</span>
 </div>
 
-<h2>Unduh seluruh data</h2>
+<div class="note">
+  <strong data-en="Values stay in Indonesian.">Nilai tetap berbahasa Indonesia.</strong>
+  <span data-en="&lt;code&gt;type&lt;/code&gt; and &lt;code&gt;status&lt;/code&gt; keep their official terms, because those are legal wording. Each row also carries &lt;code&gt;type_en&lt;/code&gt; or &lt;code&gt;status_en&lt;/code&gt; with a conventional English label — an approximation, not a legal equivalent. Area names are never translated." data-html="1"><code>type</code> dan <code>status</code> memakai istilah resmi, karena itu rumusan hukum.
+  Setiap baris juga membawa <code>type_en</code> atau <code>status_en</code> berisi padanan Inggris yang lazim —
+  sebuah pendekatan, bukan padanan hukum. Nama wilayah tidak pernah diterjemahkan.</span>
+</div>
+
+<h2 data-en="Download everything">Unduh seluruh data</h2>
 <table>
-  <thead><tr><th>Berkas</th><th>Isi</th></tr></thead>
+  <thead><tr><th data-en="File">Berkas</th><th data-en="Contents">Isi</th></tr></thead>
   <tbody>
-    <tr><td><code>download/provinces.csv</code> · <code>.json</code></td><td>provinsi</td></tr>
-    <tr><td><code>download/regencies.csv</code> · <code>.json</code></td><td>kabupaten/kota</td></tr>
-    <tr><td><code>download/districts.csv</code> · <code>.json</code></td><td>kecamatan</td></tr>
-    <tr><td><code>download/villages.csv</code> · <code>.json</code></td><td>desa/kelurahan</td></tr>
-    <tr><td><code>download/meta.csv</code></td><td>ibu kota, koordinat, elevasi, zona waktu, luas, penduduk</td></tr>
-    <tr><td><code>download/nested.json</code></td><td>seluruh hierarki dalam satu berkas bersarang</td></tr>
-    <tr><td><code>download/wilayah.sql</code></td><td>skema dan isi tabel untuk MySQL, PostgreSQL, atau SQLite</td></tr>
+    <tr><td><code>download/provinces.csv</code> · <code>.json</code></td><td data-en="provinces">provinsi</td></tr>
+    <tr><td><code>download/regencies.csv</code> · <code>.json</code></td><td data-en="regencies and cities">kabupaten/kota</td></tr>
+    <tr><td><code>download/districts.csv</code> · <code>.json</code></td><td data-en="districts">kecamatan</td></tr>
+    <tr><td><code>download/villages.csv</code> · <code>.json</code></td><td data-en="villages">desa/kelurahan</td></tr>
+    <tr><td><code>download/meta.csv</code></td><td data-en="capital, coordinates, elevation, time zone, area, population">ibu kota, koordinat, elevasi, zona waktu, luas, penduduk</td></tr>
+    <tr><td><code>download/nested.json</code></td><td data-en="the whole hierarchy in one nested file">seluruh hierarki dalam satu berkas bersarang</td></tr>
+    <tr><td><code>download/wilayah.sql</code></td><td data-en="schema and data for MySQL, PostgreSQL, or SQLite">skema dan isi tabel untuk MySQL, PostgreSQL, atau SQLite</td></tr>
   </tbody>
 </table>
 
-<h2>Contoh pemakaian</h2>
+<h2 data-en="Examples">Contoh pemakaian</h2>
 <pre><code>// JavaScript
 const base = location.origin + location.pathname;
 const provinsi = await fetch(base + 'api/provinces.json').then((r) =&gt; r.json());
@@ -181,9 +200,9 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
 
 <footer>
   <p>
-    Lisensi MIT. Data kode wilayah bersumber dari Kementerian Dalam Negeri melalui
+    <span data-en="MIT licensed. The area codes come from the Ministry of Home Affairs by way of">Lisensi MIT. Data kode wilayah bersumber dari Kementerian Dalam Negeri melalui</span>
     <a href="https://github.com/cahyadsn/wilayah">cahyadsn/wilayah</a> (MIT).
-    Keterangan hak cipta lengkap ada di berkas <code>NOTICE</code>.
+    <span data-en="Full copyright notices are in the &lt;code&gt;NOTICE&lt;/code&gt; file." data-html="1">Keterangan hak cipta lengkap ada di berkas <code>NOTICE</code>.</span>
   </p>
   <p id="built"></p>
 </footer>
@@ -193,6 +212,101 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
 <script>
 (function () {
   var base = location.pathname.replace(/[^/]*$/, '');
+
+  // --- Bahasa antarmuka -----------------------------------------------
+  // Teks Inggris disimpan pada atribut data-en di dalam berkas ini, jadi
+  // kedua bahasa tidak bisa saling tertinggal: satu halaman, satu sumber.
+  // Nama wilayah tidak ikut berganti, karena nama adalah identitasnya.
+  var TEKS = {
+    id: {
+      judul: 'Data Wilayah Indonesia — API statis kode wilayah administrasi',
+      memuat: 'Memuat…',
+      mulai: 'Pilih provinsi untuk mulai.',
+      gagal: 'Gagal memuat: ',
+      pilihP: 'Pilih provinsi',
+      pilihR: 'Pilih kabupaten/kota',
+      pilihD: 'Pilih kecamatan',
+      pilihV: 'Pilih desa/kelurahan',
+      kode: 'kode ',
+      ibukota: 'ibu kota ',
+      jiwa: ' jiwa',
+      dibangkitkan: 'Data dibangkitkan ',
+      dasarHukum: ' · dasar hukum ',
+      locale: 'id-ID',
+    },
+    en: {
+      judul: 'Data Wilayah Indonesia — static API for Indonesian area codes',
+      memuat: 'Loading…',
+      mulai: 'Pick a province to start.',
+      gagal: 'Could not load: ',
+      pilihP: 'Select a province',
+      pilihR: 'Select a regency or city',
+      pilihD: 'Select a district',
+      pilihV: 'Select a village',
+      kode: 'code ',
+      ibukota: 'capital ',
+      jiwa: ' people',
+      dibangkitkan: 'Data generated ',
+      dasarHukum: ' · legal basis ',
+      locale: 'en-GB',
+    },
+  };
+
+  var bahasa = 'id';
+  var t = TEKS.id;
+
+  // Disusun dari simpul DOM, bukan innerHTML, walau sumbernya atribut
+  // kita sendiri: satu aturan untuk seluruh berkas, tanpa pengecualian
+  // yang nanti disalin ke tempat yang datanya tidak kita kuasai.
+  function isiTeks(el, teks, denganKode) {
+    el.textContent = '';
+    if (!denganKode) { el.textContent = teks; return; }
+    teks.split(/(<code>[^<]*<\/code>)/).forEach(function (bagian) {
+      if (!bagian) return;
+      var cocok = bagian.match(/^<code>([^<]*)<\/code>$/);
+      if (cocok) {
+        var c = document.createElement('code');
+        c.textContent = cocok[1];
+        el.appendChild(c);
+      } else {
+        el.appendChild(document.createTextNode(bagian));
+      }
+    });
+  }
+
+  function pasangBahasa(pilihan) {
+    bahasa = TEKS[pilihan] ? pilihan : 'id';
+    t = TEKS[bahasa];
+    document.documentElement.lang = bahasa;
+    document.title = t.judul;
+
+    document.querySelectorAll('[data-en]').forEach(function (el) {
+      if (!el.dataset.id) {
+        // Teks Indonesia disimpan sekali, supaya bisa dikembalikan utuh.
+        el.dataset.id = el.dataset.html ? el.innerHTML.trim() : el.textContent.trim();
+      }
+      isiTeks(el, bahasa === 'en' ? el.dataset.en : el.dataset.id, el.dataset.html === '1');
+    });
+
+    document.querySelectorAll('.lang button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.lang === bahasa));
+    });
+
+    try { localStorage.setItem('wilayah-lang', bahasa); } catch (e) { /* mode privat */ }
+  }
+
+  document.querySelectorAll('.lang button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      pasangBahasa(b.dataset.lang);
+      muatUlang();
+    });
+  });
+
+  var tersimpan = null;
+  try { tersimpan = localStorage.getItem('wilayah-lang'); } catch (e) { /* mode privat */ }
+  // Tanpa pilihan tersimpan, ikuti bahasa peramban.
+  pasangBahasa(tersimpan || ((navigator.language || 'id').toLowerCase().indexOf('id') === 0 ? 'id' : 'en'));
+
   document.getElementById('base').textContent = location.origin + base;
 
   var p = document.getElementById('p');
@@ -235,11 +349,13 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
       var nama = document.createElement('b');
       nama.textContent = item.name;
 
-      var bits = ['kode ' + item.code];
-      if (item.capital) bits.push('ibu kota ' + item.capital);
-      if (item.population) bits.push(item.population.toLocaleString('id-ID') + ' jiwa');
-      if (item.area_km2) bits.push(item.area_km2.toLocaleString('id-ID') + ' km²');
-      if (item.type) bits.push(item.type.toLowerCase());
+      var bits = [t.kode + item.code];
+      if (item.capital) bits.push(t.ibukota + item.capital);
+      if (item.population) bits.push(item.population.toLocaleString(t.locale) + t.jiwa);
+      if (item.area_km2) bits.push(item.area_km2.toLocaleString(t.locale) + ' km²');
+      // type_en hanya padanan yang lazim; nilai resminya tetap pada type.
+      var jenis = bahasa === 'en' ? item.type_en || item.type : item.type;
+      if (jenis) bits.push(String(jenis).toLowerCase().replace(/_/g, ' '));
 
       out.textContent = '';
       out.appendChild(nama);
@@ -250,22 +366,29 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
   get('api/meta.json').then(function (meta) {
     var el = document.getElementById('built');
     el.textContent =
-      'Data dibangkitkan ' + new Date(meta.generated_at).toLocaleString('id-ID') +
-      ' · dasar hukum ' + meta.legal_basis.number + '.';
+      t.dibangkitkan + new Date(meta.generated_at).toLocaleString(t.locale) +
+      t.dasarHukum + meta.legal_basis.number + '.';
   }).catch(function () {});
 
-  get('api/provinces.json').then(function (rows) {
-    fill(p, rows, 'Pilih provinsi');
-  }).catch(function (err) {
-    out.textContent = 'Gagal memuat: ' + err.message;
-  });
+  function muatUlang() {
+    reset(r, '—'); reset(d, '—'); reset(v, '—');
+    p.innerHTML = '<option value="">' + t.memuat + '</option>';
+    out.textContent = t.mulai;
+    get('api/provinces.json').then(function (rows) {
+      fill(p, rows, t.pilihP);
+    }).catch(function (err) {
+      out.textContent = t.gagal + err.message;
+    });
+  }
+
+  muatUlang();
 
   p.addEventListener('change', function () {
     reset(r, '—'); reset(d, '—'); reset(v, '—');
-    if (!p.value) { out.textContent = 'Pilih provinsi untuk mulai.'; return; }
+    if (!p.value) { out.textContent = t.mulai; return; }
     show(p.value, 'province');
     get('api/regencies/' + p.value + '.json').then(function (rows) {
-      fill(r, rows, 'Pilih kabupaten/kota');
+      fill(r, rows, t.pilihR);
     });
   });
 
@@ -274,7 +397,7 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
     if (!r.value) return;
     show(r.value, 'regency');
     get('api/districts/' + r.value + '.json').then(function (rows) {
-      fill(d, rows, 'Pilih kecamatan');
+      fill(d, rows, t.pilihD);
     });
   });
 
@@ -283,7 +406,7 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
     if (!d.value) return;
     show(d.value, 'district');
     get('api/villages/' + d.value + '.json').then(function (rows) {
-      fill(v, rows, 'Pilih desa/kelurahan');
+      fill(v, rows, t.pilihV);
     });
   });
 
