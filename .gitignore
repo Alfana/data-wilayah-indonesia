@@ -1,7 +1,7 @@
 # Dump SQL hulu, diunduh ulang dengan "npm run fetch"
 .cache/
 
-# Hasil build, dibangkitkan ulang dengan "npm run build"
+# Hasil build, dibuat ulang dengan "npm run build"
 dist/
 
 node_modules/
@@ -9,7 +9,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Data paket, dibangkitkan ulang dengan "npm run pack:npm"
+# Data paket, dibuat ulang dengan "npm run pack:npm"
 packages/*/data/
 packages/npm/LICENSE
 packages/php/LICENSE

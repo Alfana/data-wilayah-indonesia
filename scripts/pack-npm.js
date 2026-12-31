@@ -5,7 +5,7 @@
  *
  * Jalankan: npm run pack:npm
  *
- * Berkas hasilnya tidak ikut masuk repositori — ia dibangkitkan ulang dari
+ * Berkas hasilnya tidak ikut masuk repositori — ia dibuat ulang dari
  * data/ supaya paket dan API statis tidak mungkin berbeda isinya.
  */
 

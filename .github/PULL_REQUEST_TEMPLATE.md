@@ -25,7 +25,7 @@ Thanks for pitching in. Delete what does not apply. Small pull requests get revi
 
 <!--
 Kalau menyunting data:
-`data/*.csv` dibangkitkan oleh `npm run import`. Suntingan dengan tangan akan hilang pada impor
+`data/*.csv` dibuat oleh `npm run import`. Suntingan dengan tangan akan hilang pada impor
 berikutnya. Koreksi yang perlu bertahan ditulis sebagai aturan di `scripts/import.js`, supaya
 tercatat di `data/corrections.json`.
 

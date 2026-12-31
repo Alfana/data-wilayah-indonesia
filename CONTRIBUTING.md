@@ -34,7 +34,7 @@ Sebelum membuka pull request, pastikan tiga perintah ini lolos:
 
 ```bash
 npm run validate      # keutuhan data
-npm run build         # bangkitkan dist/
+npm run build         # susun dist/
 npm run check-schema  # keluaran sesuai schema/
 ```
 
@@ -56,7 +56,7 @@ Pull request kecil ditinjau lebih cepat daripada yang besar. Bila perubahannya b
 
 ## Menyunting data secara langsung
 
-Jangan menyunting `data/*.csv` dengan tangan. Berkas itu dibangkitkan dari dump hulu oleh `npm run import`, jadi suntingan manual akan hilang pada impor berikutnya.
+Jangan menyunting `data/*.csv` dengan tangan. Berkas itu dibuat dari dump hulu oleh `npm run import`, jadi suntingan manual akan hilang pada impor berikutnya.
 
 Bila sebuah koreksi memang perlu dipertahankan, tambahkan sebagai aturan di `scripts/import.js` agar ikut tercatat di `data/corrections.json` dan bertahan setiap kali data hulu diperbarui.
 

@@ -1,12 +1,12 @@
 'use strict';
 
 /**
- * Memeriksa keluaran yang sudah dibangkitkan di dist/: bukan hanya
+ * Memeriksa keluaran yang sudah dibuat di dist/: bukan hanya
  * bentuknya — itu tugas check-schema — melainkan apakah isinya saling
  * cocok. Silsilah pada endpoint rincian harus menunjuk wilayah yang
  * benar-benar sama dengan yang tersirat dari kodenya.
  *
- * Dilewati bila dist/ belum dibangkitkan, supaya "npm test" tetap bisa
+ * Dilewati bila dist/ belum dibuat, supaya "npm test" tetap bisa
  * dijalankan di salinan yang baru di-clone.
  */
 
@@ -19,7 +19,7 @@ const DIST = path.join(__dirname, '..', 'dist');
 const ada = fs.existsSync(path.join(DIST, 'api', 'provinces.json'));
 const baca = (p) => JSON.parse(fs.readFileSync(path.join(DIST, p), 'utf8'));
 
-test('dist/ sudah dibangkitkan', { skip: ada ? false : 'jalankan "npm run build" lebih dulu' }, () => {
+test('dist/ sudah dibuat', { skip: ada ? false : 'jalankan "npm run build" lebih dulu' }, () => {
   assert.ok(ada);
 });
 

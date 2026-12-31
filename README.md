@@ -233,12 +233,12 @@ Setiap baris juga membawa `type_en`, dan pulau membawa `status_en`. Lihat
 | `download/nested.json` | seluruh hierarki dalam satu berkas bersarang |
 | `download/wilayah.sql` | skema dan isi tabel untuk MySQL, MariaDB, PostgreSQL, atau SQLite |
 
-## Membangkitkan klien otomatis
+## Membuat klien otomatis
 
 Spesifikasi OpenAPI 3.1 tersedia di
 `https://alfana.github.io/data-wilayah-indonesia/openapi.yaml`, lengkap dengan
-22 endpoint dan JSON Schema untuk setiap bentuk data. Dengan itu klien untuk
-bahasa apa pun bisa dibangkitkan tanpa menulis tipe satu per satu.
+25 endpoint dan JSON Schema untuk setiap bentuk data. Dengan itu klien untuk
+bahasa apa pun bisa dibuat tanpa menulis tipe satu per satu.
 
 ```bash
 # Contoh dengan openapi-generator
@@ -381,13 +381,13 @@ npm run changes   # bandingkan dengan kode 2022, tulis data/changes.csv
 npm run boundaries # unduh dan ubah batas wilayah menjadi GeoJSON
 npm run check-schema # pastikan keluaran dist/ sesuai schema/
 npm run validate  # periksa keutuhan data
-npm run build     # bangkitkan dist/
+npm run build     # susun dist/
 npm run serve     # coba di http://localhost:8080
 ```
 
 `npm run all` menjalankan unduh, impor, pemetaan kode, validasi, dan build sekaligus.
 
-Folder `data/` berisi CSV yang dirawat dan ikut masuk repositori. Folder `.cache/` dan `dist/` dibangkitkan ulang, jadi keduanya diabaikan Git.
+Folder `data/` berisi CSV yang dirawat dan ikut masuk repositori. Folder `.cache/` dan `dist/` dibuat ulang setiap saat, jadi keduanya diabaikan Git.
 
 ### Menerbitkan salinan sendiri
 
@@ -421,6 +421,28 @@ Untuk celah keamanan, jangan membuka issue umum — lihat [SECURITY.md](SECURITY
 - Data penduduk mengikuti rilis Ditjen Dukcapil semester II 2024, jadi bukan angka harian.
 - Batas wilayah (polygon) tidak disertakan karena ukurannya puluhan megabita. Bila perlu, ambil dari sumber hulu.
 - Kode pos tidak termasuk dalam Kepmendagri, jadi diambil dari sumber terpisah.
+
+## Versi dan rilis
+
+Dua hal di sini berubah dengan sebab yang berbeda, dan keduanya tidak dijadikan
+satu angka.
+
+**Bentuk API** — nama field, nama endpoint, dan artinya — mengikuti
+[Semantic Versioning](https://semver.org/lang/id/). Angkanya ada di
+`api/meta.json`. Sebuah field hanya dihapus atau berganti arti pada rilis MAYOR,
+jadi aplikasi Anda boleh menyematkan MAYOR dan membiarkan MINOR naik.
+
+**Isi data** tidak diberi nomor, melainkan tanggal dan dasar hukum, keduanya ada
+di `api/meta.json` sebagai `generated_at` dan `legal_basis`. Desa yang berganti
+nama karena Kepmendagri baru **bukan** perubahan MAYOR: bentuknya sama persis,
+isinya yang mengikuti negara. Setiap perubahan semacam itu bisa ditelusuri lewat
+`api/changes.json`.
+
+Setiap rilis ditandai dan dicatat di [CHANGELOG.md](CHANGELOG.md). Berkas unduhan
+dan satu arsip berisi seluruh API statis dilampirkan pada
+[halaman rilis](https://github.com/Alfana/data-wilayah-indonesia/releases), jadi
+isinya bisa dipakai sebagai titik tetap yang tidak pernah bergeser — berbeda
+dengan alamat GitHub Pages, yang selalu menyajikan yang terbaru.
 
 ## Kredit dan lisensi
 

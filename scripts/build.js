@@ -531,7 +531,7 @@ function buildSql({ provinces, regencies, districts, villages, islands }) {
   };
   const lines = [
     '-- Data wilayah administrasi Indonesia',
-    `-- Dibangkitkan ${new Date().toISOString()}`,
+    `-- Dibuat ${new Date().toISOString()}`,
     '-- Kompatibel dengan MySQL, MariaDB, PostgreSQL, dan SQLite.',
     '',
     'CREATE TABLE provinces (',

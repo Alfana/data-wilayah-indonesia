@@ -224,7 +224,7 @@ The `notes` field carries official remarks, in Indonesian, usually a coordinate 
 
 ## Generating a client
 
-The OpenAPI 3.1 spec lives at `https://alfana.github.io/data-wilayah-indonesia/openapi.yaml`, covering 22 endpoints with a JSON Schema for every shape. Its summaries and descriptions are in English, so a generated client is readable without knowing Indonesian.
+The OpenAPI 3.1 spec lives at `https://alfana.github.io/data-wilayah-indonesia/openapi.yaml`, covering 25 endpoints with a JSON Schema for every shape. Its summaries and descriptions are in English, so a generated client is readable without knowing Indonesian.
 
 ```bash
 # with openapi-generator
@@ -373,6 +373,26 @@ For a security problem, do not open a public issue — see [SECURITY.md](SECURIT
 - Population follows the Ditjen Dukcapil release for the second half of 2024, so it is not a daily figure.
 - Full boundary polygons are not included; they run to tens of megabytes. Take them from upstream if you need them.
 - Postal codes are not part of the decree, so they come from a separate source.
+
+## Versioning and releases
+
+Two things here change for different reasons, and they do not share one number.
+
+**The shape of the API** — field names, endpoint names, and what they mean —
+follows [Semantic Versioning](https://semver.org/). The number is in
+`api/meta.json`. A field is only removed or given a new meaning in a MAJOR
+release, so your application can pin the MAJOR and let MINOR rise.
+
+**The contents** carry a date and a legal basis instead, both in `api/meta.json`
+as `generated_at` and `legal_basis`. A village renamed by a new ministerial
+decree is **not** a breaking change: the shape is identical, the data simply
+follows the state. Every such change is traceable through `api/changes.json`.
+
+Every release is tagged and recorded in [CHANGELOG.md](CHANGELOG.md). The
+download files, and one archive holding the whole static API, are attached to
+the [releases page](https://github.com/Alfana/data-wilayah-indonesia/releases),
+so they can be pinned to and will never shift under you — unlike the GitHub
+Pages address, which always serves the latest.
 
 ## Credits and licence
 

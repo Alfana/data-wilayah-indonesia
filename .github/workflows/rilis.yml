@@ -1,0 +1,90 @@
+name: Terbitkan rilis
+
+# Berjalan saat sebuah tag v* didorong. Yang dilampirkan adalah berkas
+# unduhan yang dibuat dari tag itu juga, bukan dari dist/ yang
+# kebetulan ada di mesin siapa pun: dengan begitu isi rilis dapat
+# dihasilkan ulang dari kode yang sama persis.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag yang hendak diterbitkan, misalnya v1.2.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  rilis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Periksa keutuhan data
+        run: npm run validate
+
+      - name: Bangun API statis
+        run: npm run build
+
+      - name: Pastikan keluaran sesuai skema
+        run: npm run check-schema
+
+      - name: Jalankan pengujian
+        run: npm test
+
+      - name: Pastikan versi cocok dengan tagnya
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSI="v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$VERSI" ]; then
+            echo "Tag $TAG tidak cocok dengan versi di package.json ($VERSI)." >&2
+            echo "Naikkan versinya lebih dulu, atau beri tag yang benar." >&2
+            exit 1
+          fi
+          echo "Tag $TAG cocok dengan package.json."
+
+      - name: Kemas berkas unduhan
+        run: |
+          mkdir -p rilis
+          cp dist/download/* rilis/
+          # Satu arsip berisi seluruh API statis, untuk yang ingin
+          # menyajikannya sendiri tanpa menjalankan build.
+          tar -czf "rilis/api-statis.tar.gz" -C dist .
+          ls -lh rilis/
+
+      - name: Ambil bagian CHANGELOG untuk versi ini
+        id: catatan
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSI="${TAG#v}"
+          # Dari baris "## [1.2.0]" sampai tepat sebelum "## " berikutnya.
+          awk -v v="$VERSI" '
+            $0 ~ "^## \\[" v "\\]" { cetak = 1; next }
+            cetak && /^## / { exit }
+            cetak { print }
+          ' CHANGELOG.md > catatan.md
+          if [ ! -s catatan.md ]; then
+            echo "CHANGELOG.md tidak memuat bagian untuk $VERSI." >&2
+            exit 1
+          fi
+          wc -l catatan.md
+
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --notes-file catatan.md \
+            --verify-tag \
+            rilis/*

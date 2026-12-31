@@ -270,7 +270,7 @@ function writeCorrections(corrections) {
   const target = path.join(DATA, 'corrections.json');
   const isi = {
     note:
-      'Perubahan yang diterapkan atas data hulu saat impor. Daftar ini dibangkitkan ulang setiap kali "npm run import" dijalankan.',
+      'Perubahan yang diterapkan atas data hulu saat impor. Daftar ini disusun ulang setiap kali "npm run import" dijalankan.',
     generated_at: new Date().toISOString(),
     count: corrections.length,
     corrections,

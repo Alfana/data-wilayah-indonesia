@@ -5,7 +5,7 @@
  *
  * Jalankan: npm run pack:php  (atau npm run pack untuk keduanya)
  *
- * Keduanya memakai berkas JSON yang sama persis, dibangkitkan sekali oleh
+ * Keduanya memakai berkas JSON yang sama persis, dibuat sekali oleh
  * scripts/pack-npm.js, supaya paket npm dan paket Composer tidak mungkin
  * berbeda isinya.
  */

@@ -68,6 +68,15 @@
   .out b { color: var(--ink); font-weight: 600; }
   .note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: .85rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; font-size: .92rem; }
   footer { margin-top: 4rem; padding-top: 1.75rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: .88rem; }
+  .cari { margin: 0 0 1rem; }
+  .cari input { width: 100%; font: inherit; padding: .55rem .7rem;
+    border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink); }
+  .hasil { list-style: none; padding: 0; margin: .6rem 0 0; }
+  .hasil li { padding: .4rem .2rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .hasil li:last-child { border-bottom: 0; }
+  .hasil b { font-weight: 600; }
+  .hasil .jalur { color: var(--ink-soft); }
+  .hasil .kode { color: var(--ink-soft); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
   .lang { display: flex; gap: .4rem; justify-content: flex-end; margin-bottom: 1rem; }
   .lang button { font: inherit; font-size: .85rem; padding: .25rem .7rem; cursor: pointer;
     border: 1px solid var(--line); background: transparent; color: var(--ink-soft); border-radius: 4px; }
@@ -122,6 +131,16 @@
   <p class="out" id="out">Pilih provinsi untuk mulai.</p>
 </div>
 
+<h2 data-en="Search by name">Cari berdasarkan nama</h2>
+<div class="demo">
+  <div class="cari">
+    <label for="q" data-en="Type a province, regency, district, or village name">Ketik nama provinsi, kabupaten/kota, kecamatan, atau desa</label>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Sukarasa" />
+  </div>
+  <p class="out" id="cariKet" data-en="Provinces, regencies, and districts are searched right away. Villages are searched once you pick a province above, which loads that province's index only.">Provinsi, kabupaten/kota, dan kecamatan dicari seketika. Desa ikut dicari setelah Anda memilih provinsi di atas, yang memuat indeks provinsi itu saja.</p>
+  <ul class="hasil" id="hasil"></ul>
+</div>
+
 <h2 data-en="Endpoints">Endpoint</h2>
 <p><span data-en="Every path below is relative to">Semua alamat di bawah relatif terhadap</span> <code id="base"></code> <span data-en="and answers with JSON.">dan menjawab dengan JSON.</span></p>
 <table>
@@ -136,8 +155,11 @@
     <tr><td><code>api/province/{id}.json</code></td><td data-en="one province, with its capital and coordinates">rincian provinsi, termasuk ibu kota dan koordinat</td></tr>
     <tr><td><code>api/regency/{id}.json</code></td><td data-en="one regency or city">rincian kabupaten/kota</td></tr>
     <tr><td><code>api/district/{id}.json</code></td><td data-en="one district">rincian kecamatan</td></tr>
-    <tr><td><code>api/village/{id}.json</code></td><td data-en="one village">rincian desa/kelurahan</td></tr>
+    <tr><td><code>api/village/{id}.json</code></td><td data-en="one village, with the name of every parent">rincian desa/kelurahan, dengan nama seluruh induknya</td></tr>
     <tr><td><code>api/search-index.json</code></td><td data-en="compact index for client-side search">indeks ringkas untuk pencarian di sisi klien</td></tr>
+    <tr><td><code>api/search-index/villages/{provinceId}.json</code></td><td data-en="village names in one province, about 60 KB">nama desa dalam satu provinsi, sekitar 60 KB</td></tr>
+    <tr><td><code>api/search-index/villages.json</code></td><td data-en="every village name, 2.2 MB">seluruh nama desa, 2,2 MB</td></tr>
+    <tr><td><code>api/search-index/islands.json</code></td><td data-en="every island name">seluruh nama pulau</td></tr>
     <tr><td><code>api/meta.json</code></td><td data-en="data version, legal basis, row counts">versi data, dasar hukum, dan jumlah baris</td></tr>
   </tbody>
 </table>
@@ -230,8 +252,12 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
       kode: 'kode ',
       ibukota: 'ibu kota ',
       jiwa: ' jiwa',
-      dibangkitkan: 'Data dibangkitkan ',
+      dataPer: 'Data per ',
       dasarHukum: ' · dasar hukum ',
+      cariKosong: 'Tidak ada yang cocok.',
+      cariBanyak: ' hasil lagi tidak ditampilkan.',
+      cariMuat: 'Memuat indeks desa ...',
+      tingkat: { province: 'provinsi', regency: 'kabupaten/kota', district: 'kecamatan', village: 'desa/kelurahan' },
       locale: 'id-ID',
     },
     en: {
@@ -246,8 +272,12 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
       kode: 'code ',
       ibukota: 'capital ',
       jiwa: ' people',
-      dibangkitkan: 'Data generated ',
+      dataPer: 'Data as of ',
       dasarHukum: ' · legal basis ',
+      cariKosong: 'Nothing matches.',
+      cariBanyak: ' more results not shown.',
+      cariMuat: 'Loading the village index ...',
+      tingkat: { province: 'province', regency: 'regency/city', district: 'district', village: 'village' },
       locale: 'en-GB',
     },
   };
@@ -299,6 +329,7 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
     b.addEventListener('click', function () {
       pasangBahasa(b.dataset.lang);
       muatUlang();
+      cari();
     });
   });
 
@@ -366,7 +397,7 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
   get('api/meta.json').then(function (meta) {
     var el = document.getElementById('built');
     el.textContent =
-      t.dibangkitkan + new Date(meta.generated_at).toLocaleString(t.locale) +
+      t.dataPer + new Date(meta.generated_at).toLocaleString(t.locale) +
       t.dasarHukum + meta.legal_basis.number + '.';
   }).catch(function () {});
 
@@ -412,6 +443,133 @@ $provinsi = json_decode(file_get_contents($base . 'api/provinces.json'), true);<
 
   v.addEventListener('change', function () {
     if (v.value) show(v.value, 'village');
+  });
+
+  // ------------------------------------------------------ cari nama
+  // Indeks tingkat atas kecil (200 KB) dan dimuat sekali. Indeks desa
+  // dimuat per provinsi, hanya setelah pengunjung memilih provinsi di
+  // atas: seluruh Indonesia sekaligus 2,2 MB, terlalu berat untuk
+  // diunduh orang yang mungkin hanya ingin melihat-lihat.
+  var q = document.getElementById('q');
+  var hasilEl = document.getElementById('hasil');
+  var ketEl = document.getElementById('cariKet');
+
+  var indeksAtas = null;
+  var indeksDesa = {}; // provinceId -> rows
+  var BATAS = 12;
+
+  get('api/search-index.json')
+    .then(function (d) { indeksAtas = d; cari(); })
+    .catch(function () { /* pencarian tetap diam bila indeksnya gagal dimuat */ });
+
+  function normal(teks) {
+    return teks.toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  // Induk sebuah id adalah awalannya sendiri, jadi jalurnya bisa disusun
+  // tanpa permintaan tambahan apa pun.
+  function jalur(id) {
+    if (!indeksAtas) return '';
+    var bagian = [];
+    [2, 4, 6].forEach(function (n) {
+      if (id.length <= n) return;
+      var awalan = id.slice(0, n);
+      for (var i = 0; i < indeksAtas.rows.length; i++) {
+        if (indeksAtas.rows[i][0] === awalan) { bagian.push(indeksAtas.rows[i][1]); break; }
+      }
+    });
+    return bagian.join(' · ');
+  }
+
+  function tulisHasil(baris, sisa, pesan) {
+    hasilEl.textContent = '';
+    if (pesan) {
+      var p = document.createElement('li');
+      p.textContent = pesan;
+      hasilEl.appendChild(p);
+      return;
+    }
+    baris.forEach(function (b) {
+      var li = document.createElement('li');
+      var nama = document.createElement('b');
+      nama.textContent = b.nama;
+      li.appendChild(nama);
+
+      var ket = document.createElement('span');
+      ket.className = 'jalur';
+      ket.textContent = ' — ' + t.tingkat[b.tingkat] + (b.jalur ? ' · ' + b.jalur : '');
+      li.appendChild(ket);
+
+      var kode = document.createElement('span');
+      kode.className = 'kode';
+      kode.textContent = '  ' + b.id;
+      li.appendChild(kode);
+
+      hasilEl.appendChild(li);
+    });
+    if (sisa > 0) {
+      var li = document.createElement('li');
+      li.className = 'jalur';
+      li.textContent = sisa + t.cariBanyak;
+      hasilEl.appendChild(li);
+    }
+  }
+
+  function cari() {
+    var kata = normal(q.value);
+    if (kata.length < 2) { hasilEl.textContent = ''; return; }
+    if (!indeksAtas) return;
+
+    var nama = { 1: 'province', 2: 'regency', 3: 'district' };
+    var cocok = [];
+
+    indeksAtas.rows.forEach(function (r) {
+      if (normal(r[1]).indexOf(kata) === -1) return;
+      cocok.push({ id: r[0], nama: r[1], tingkat: nama[r[2]], jalur: jalur(r[0]) });
+    });
+
+    // Seluruh indeks desa yang pernah dimuat ikut dicari, bukan hanya milik
+    // provinsi yang sedang terpilih. Mengganti bahasa mengisi ulang dropdown
+    // dan mengosongkan pilihannya; hasil yang sudah ada tidak boleh ikut
+    // lenyap karena itu.
+    Object.keys(indeksDesa).forEach(function (prov) {
+      indeksDesa[prov].forEach(function (r) {
+        if (normal(r[1]).indexOf(kata) === -1) return;
+        cocok.push({ id: r[0], nama: r[1], tingkat: 'village', jalur: jalur(r[0]) });
+      });
+    });
+
+    // Cocok di awal nama lebih relevan daripada cocok di tengah.
+    cocok.sort(function (a, b) {
+      var sa = normal(a.nama).indexOf(kata) === 0 ? 0 : 1;
+      var sb = normal(b.nama).indexOf(kata) === 0 ? 0 : 1;
+      return sa - sb || a.nama.localeCompare(b.nama, 'id');
+    });
+
+    if (cocok.length === 0) { tulisHasil([], 0, t.cariKosong); return; }
+    tulisHasil(cocok.slice(0, BATAS), cocok.length - BATAS);
+  }
+
+  var jedaKetik;
+  q.addEventListener('input', function () {
+    clearTimeout(jedaKetik);
+    jedaKetik = setTimeout(cari, 150);
+  });
+
+  // Memilih provinsi di dropdown memuat indeks desanya, sekali saja.
+  p.addEventListener('change', function () {
+    var id = p.value;
+    if (!id || indeksDesa[id]) { cari(); return; }
+    ketEl.textContent = t.cariMuat;
+    get('api/search-index/villages/' + id + '.json')
+      .then(function (d) {
+        indeksDesa[id] = d.rows;
+        isiTeks(ketEl, bahasa === 'en' ? ketEl.dataset.en : ketEl.dataset.id, false);
+        cari();
+      })
+      .catch(function (err) {
+        ketEl.textContent = t.gagal + err.message;
+      });
   });
 })();
 </script>
