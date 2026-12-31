@@ -154,6 +154,8 @@ const HEADERS = {
     'new_name',
     'confidence',
     'note',
+    'note_en',
+    'note_code',
   ],
   'meta.csv': [
     'code',

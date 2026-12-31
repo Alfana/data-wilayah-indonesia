@@ -15,6 +15,29 @@ const fs = require('fs');
 const path = require('path');
 const { readTuples } = require('./lib/sql');
 const csv = require('./lib/csv');
+const i18n = require('./lib/i18n');
+
+/**
+ * Satu baris data/changes.csv.
+ *
+ * Alasan disimpan sebagai kode tetap di note_code, lalu kalimatnya diturunkan
+ * dalam bahasa Indonesia dan Inggris. Dengan begitu program bisa bersandar
+ * pada note_code yang tidak berubah-ubah, sementara manusia tetap mendapat
+ * kalimat yang terbaca dalam bahasanya.
+ */
+function barisPerubahan(oldCode, oldName, status, newCode, newName, confidence, noteCode) {
+  return [
+    oldCode,
+    oldName,
+    status,
+    newCode,
+    newName,
+    confidence,
+    i18n.noteText(noteCode, 'id'),
+    i18n.noteText(noteCode, 'en'),
+    noteCode,
+  ];
+}
 
 const ROOT = path.join(__dirname, '..');
 const CACHE = path.join(ROOT, '.cache');
@@ -137,7 +160,7 @@ function main() {
         }
         const status = normalize(namaBaru) === normalize(nama) ? 'reformatted' : 'renamed';
         hitung[status]++;
-        rows.push([kode, nama, status, kode, namaBaru, 'exact', '']);
+        rows.push(barisPerubahan(kode, nama, status, kode, namaBaru, 'exact', ''));
         continue;
       }
 
@@ -145,7 +168,7 @@ function main() {
       // dipetakan.
       const kunci = `${normalize(nama)}|${indukBaru(kode)}`;
       let cocok = (calon.get(kunci) ?? []).filter((k) => !terpakai.has(k));
-      let alasan = 'dicocokkan lewat nama di bawah induk yang sama, bukan lewat kode';
+      let alasan = 'matched_by_name_same_parent';
 
       // Cadangan: wilayah yang pindah induk. Hanya diterima bila namanya
       // unik di seluruh Indonesia pada tingkat itu, supaya nama yang lazim
@@ -161,8 +184,7 @@ function main() {
           );
         if (seNegeri.length === 1) {
           cocok = seNegeri;
-          alasan =
-            'pindah induk; dicocokkan lewat nama yang unik di seluruh Indonesia pada tingkat ini';
+          alasan = 'matched_by_unique_name_nationwide';
         }
       }
 
@@ -170,18 +192,20 @@ function main() {
         petaKode.set(kode, cocok[0]);
         terpakai.add(cocok[0]);
         hitung.moved++;
-        rows.push([kode, nama, 'moved', cocok[0], baru.get(cocok[0]), 'by_name', alasan]);
+        rows.push(barisPerubahan(kode, nama, 'moved', cocok[0], baru.get(cocok[0]), 'by_name', alasan));
       } else {
         hitung.removed++;
-        rows.push([
-          kode,
-          nama,
-          'removed',
-          '',
-          '',
-          'exact',
-          cocok.length > 1 ? `${cocok.length} calon penerus bernama sama, tidak dipastikan` : '',
-        ]);
+        rows.push(
+          barisPerubahan(
+            kode,
+            nama,
+            'removed',
+            '',
+            '',
+            'exact',
+            cocok.length > 1 ? 'ambiguous_successors' : ''
+          )
+        );
       }
     }
   }
@@ -189,7 +213,7 @@ function main() {
   for (const [kode, nama] of baru) {
     if (lama.has(kode) || terpakai.has(kode)) continue;
     hitung.added++;
-    rows.push([kode, nama, 'added', kode, nama, 'exact', '']);
+    rows.push(barisPerubahan(kode, nama, 'added', kode, nama, 'exact', ''));
   }
 
   rows.sort((a, b) => (a[0] || a[3]).localeCompare(b[0] || b[3]));
@@ -197,7 +221,17 @@ function main() {
   fs.writeFileSync(
     path.join(DATA, 'changes.csv'),
     csv.stringify(
-      ['old_code', 'old_name', 'status', 'new_code', 'new_name', 'confidence', 'note'],
+      [
+        'old_code',
+        'old_name',
+        'status',
+        'new_code',
+        'new_name',
+        'confidence',
+        'note',
+        'note_en',
+        'note_code',
+      ],
       rows
     ),
     'utf8'

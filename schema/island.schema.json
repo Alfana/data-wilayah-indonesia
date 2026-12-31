@@ -1,26 +1,110 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/island.schema.json",
-  "title": "Pulau",
+  "title": "Island",
+  "description": "Pulau. A named island recorded against a province, and where known a regency or city.",
   "type": "object",
-  "required": ["id", "code", "province_id", "province_code", "regency_id", "regency_code", "name", "latitude", "longitude", "status", "area_km2", "notes"],
+  "required": [
+    "id",
+    "code",
+    "province_id",
+    "province_code",
+    "regency_id",
+    "regency_code",
+    "name",
+    "latitude",
+    "longitude",
+    "status",
+    "status_en",
+    "area_km2",
+    "notes"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": { "type": "string", "pattern": "^\\d{9}$" },
-    "code": { "type": "string", "pattern": "^\\d{2}\\.\\d{2}\\.\\d{5}$" },
-    "province_id": { "type": "string", "pattern": "^\\d{2}$" },
-    "province_code": { "type": "string", "pattern": "^\\d{2}$" },
-    "regency_id": {
-      "type": ["string", "null"],
-      "pattern": "^\\d{4}$",
-      "description": "Null bila pulau tercatat di tingkat provinsi saja."
+    "id": {
+      "type": "string",
+      "pattern": "^\\d{9}$",
+      "description": "Official code with the dots removed, used in endpoint paths."
     },
-    "regency_code": { "type": ["string", "null"], "pattern": "^\\d{2}\\.\\d{2}$" },
-    "name": { "type": "string", "minLength": 1 },
-    "latitude": { "type": ["number", "null"], "minimum": -11.2, "maximum": 6.2 },
-    "longitude": { "type": ["number", "null"], "minimum": 94.5, "maximum": 141.5 },
-    "status": { "enum": ["BERPENGHUNI", "TIDAK BERPENGHUNI", null] },
-    "area_km2": { "type": ["number", "null"], "minimum": 0 },
-    "notes": { "type": ["string", "null"] }
+    "code": {
+      "type": "string",
+      "pattern": "^\\d{2}\\.\\d{2}\\.\\d{5}$"
+    },
+    "province_id": {
+      "type": "string",
+      "pattern": "^\\d{2}$"
+    },
+    "province_code": {
+      "type": "string",
+      "pattern": "^\\d{2}$"
+    },
+    "regency_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}$",
+      "description": "Null when the island is recorded at province level only."
+    },
+    "regency_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{2}\\.\\d{2}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Official name, in Indonesian. Not translated."
+    },
+    "latitude": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -11.2,
+      "maximum": 6.2,
+      "description": "Decimal degrees, WGS 84."
+    },
+    "longitude": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 94.5,
+      "maximum": 141.5,
+      "description": "Decimal degrees, WGS 84."
+    },
+    "status": {
+      "enum": [
+        "BERPENGHUNI",
+        "TIDAK BERPENGHUNI",
+        null
+      ],
+      "description": "Official Indonesian term for whether the island is inhabited. Null when unrecorded."
+    },
+    "status_en": {
+      "enum": [
+        "INHABITED",
+        "UNINHABITED",
+        null
+      ],
+      "description": "English label for status. Null when unrecorded."
+    },
+    "area_km2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Free text from the upstream source, in Indonesian."
+    }
   }
 }

@@ -1,21 +1,65 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/village.schema.json",
-  "title": "Desa atau kelurahan",
+  "title": "Village or urban village",
+  "description": "Desa atau kelurahan. The fourth and lowest administrative level.",
   "type": "object",
-  "required": ["id", "code", "district_id", "district_code", "name", "type", "postal_code"],
+  "required": [
+    "id",
+    "code",
+    "district_id",
+    "district_code",
+    "name",
+    "type",
+    "type_en",
+    "postal_code"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": { "type": "string", "pattern": "^\\d{10}$" },
-    "code": { "type": "string", "pattern": "^\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{4}$" },
-    "district_id": { "type": "string", "pattern": "^\\d{6}$" },
-    "district_code": { "type": "string", "pattern": "^\\d{2}\\.\\d{2}\\.\\d{2}$" },
-    "name": { "type": "string", "minLength": 1 },
-    "type": { "enum": ["DESA", "KELURAHAN"] },
+    "id": {
+      "type": "string",
+      "pattern": "^\\d{10}$",
+      "description": "Official code with the dots removed, used in endpoint paths."
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{4}$",
+      "description": "Official code as published in Kepmendagri No 300.2.2-2430/2025."
+    },
+    "district_id": {
+      "type": "string",
+      "pattern": "^\\d{6}$"
+    },
+    "district_code": {
+      "type": "string",
+      "pattern": "^\\d{2}\\.\\d{2}\\.\\d{2}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Official name, in Indonesian. Not translated."
+    },
+    "type": {
+      "enum": [
+        "DESA",
+        "KELURAHAN"
+      ],
+      "description": "Official Indonesian term. DESA is a rural village governing itself, KELURAHAN is an urban ward administered by the regency or city."
+    },
+    "type_en": {
+      "enum": [
+        "VILLAGE",
+        "URBAN_VILLAGE"
+      ],
+      "description": "Conventional English label for type. An approximation, not a legal equivalent; prefer type when citing official sources."
+    },
     "postal_code": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "pattern": "^\\d{5}$",
-      "description": "Null bila data hulu belum mencatatnya."
+      "description": "Null when the upstream source does not record one."
     }
   }
 }

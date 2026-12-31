@@ -1,13 +1,30 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/province.schema.json",
-  "title": "Provinsi",
+  "title": "Province",
+  "description": "Provinsi. An Indonesian province.",
   "type": "object",
-  "required": ["id", "code", "name"],
+  "required": [
+    "id",
+    "code",
+    "name"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": { "type": "string", "pattern": "^\\d{2}$", "description": "Kode tanpa titik, dipakai pada alamat endpoint." },
-    "code": { "type": "string", "pattern": "^\\d{2}$", "description": "Kode resmi sesuai Kepmendagri." },
-    "name": { "type": "string", "minLength": 1 }
+    "id": {
+      "type": "string",
+      "pattern": "^\\d{2}$",
+      "description": "Official code with the dots removed, used in endpoint paths."
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^\\d{2}$",
+      "description": "Official code as published in Kepmendagri No 300.2.2-2430/2025."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Official name, in Indonesian. Not translated."
+    }
   }
 }

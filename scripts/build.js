@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const csv = require('./lib/csv');
+const i18n = require('./lib/i18n');
 
 const ROOT = path.join(__dirname, '..');
 const DATA = path.join(ROOT, 'data');
@@ -101,6 +102,9 @@ function main() {
   };
 
   const province = (row) => ({ id: row.id, code: row.code, name: row.name });
+  // type tetap memakai istilah resmi Kepmendagri. type_en adalah padanan
+  // bahasa Inggris yang lazim, disediakan agar data ini terbaca di luar
+  // Indonesia tanpa mengubah nilai aslinya.
   const regency = (row) => ({
     id: row.id,
     code: row.code,
@@ -108,6 +112,7 @@ function main() {
     province_code: row.province_code,
     name: row.name,
     type: row.type,
+    type_en: i18n.translate(i18n.REGENCY_TYPE, row.type),
   });
   const district = (row) => ({
     id: row.id,
@@ -123,6 +128,7 @@ function main() {
     district_code: row.district_code,
     name: row.name,
     type: row.type,
+    type_en: i18n.translate(i18n.VILLAGE_TYPE, row.type),
     postal_code: row.postal_code === '' ? null : row.postal_code,
   });
   const island = (row) => ({
@@ -137,6 +143,7 @@ function main() {
     latitude: num(row.latitude),
     longitude: num(row.longitude),
     status: row.status === '' ? null : row.status,
+    status_en: i18n.translate(i18n.ISLAND_STATUS, row.status),
     area_km2: num(row.area_km2),
     notes: row.notes === '' ? null : row.notes,
   });
@@ -267,6 +274,8 @@ function main() {
     new_name: row.new_name === '' ? null : row.new_name,
     confidence: row.confidence,
     note: row.note === '' ? null : row.note,
+    note_en: row.note_en === '' ? null : row.note_en,
+    note_code: row.note_code === '' ? null : row.note_code,
   });
   writeJson(path.join(API, 'changes.json'), {
     note:

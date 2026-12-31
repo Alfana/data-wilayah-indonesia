@@ -1,24 +1,95 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/change.schema.json",
-  "title": "Perubahan kode wilayah sejak 2022",
+  "title": "Area code change since 2022",
+  "description": "Perubahan kode wilayah sejak 2022. Maps a 2022 code to the code in force now.",
   "type": "object",
-  "required": ["old_code", "old_name", "status", "new_code", "new_id", "new_name", "confidence", "note"],
+  "required": [
+    "old_code",
+    "old_name",
+    "status",
+    "new_code",
+    "new_id",
+    "new_name",
+    "confidence",
+    "note",
+    "note_en",
+    "note_code"
+  ],
   "additionalProperties": false,
   "properties": {
-    "old_code": { "type": ["string", "null"] },
-    "old_name": { "type": ["string", "null"] },
+    "old_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Code as it stood in 2022."
+    },
+    "old_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "status": {
-      "enum": ["reformatted", "renamed", "moved", "removed", "added"],
-      "description": "reformatted: hanya penulisannya berubah. renamed: kode tetap, nama diganti. moved: kode berganti. removed: tidak ada penerusnya. added: wilayah baru."
+      "enum": [
+        "reformatted",
+        "renamed",
+        "moved",
+        "removed",
+        "added"
+      ],
+      "description": "reformatted: only the spelling of the code changed. renamed: same code, different name. moved: the code itself changed. removed: no successor found. added: the area is new."
     },
-    "new_code": { "type": ["string", "null"] },
-    "new_id": { "type": ["string", "null"] },
-    "new_name": { "type": ["string", "null"] },
+    "new_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Code in force now."
+    },
+    "new_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "new_code with the dots removed."
+    },
+    "new_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "confidence": {
-      "enum": ["exact", "by_name"],
-      "description": "exact: disimpulkan dari kode. by_name: dugaan berdasarkan kesamaan nama, periksa sendiri sebelum dipakai."
+      "enum": [
+        "exact",
+        "by_name"
+      ],
+      "description": "exact: derived from the codes themselves. by_name: inferred from matching names, so verify before relying on it."
     },
-    "note": { "type": ["string", "null"] }
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Reason for the match, in Indonesian."
+    },
+    "note_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Reason for the match, in English."
+    },
+    "note_code": {
+      "enum": [
+        "matched_by_name_same_parent",
+        "matched_by_unique_name_nationwide",
+        "ambiguous_successors",
+        null
+      ],
+      "description": "Stable machine-readable form of note. Prefer this over the prose, which may be reworded."
+    }
   }
 }
