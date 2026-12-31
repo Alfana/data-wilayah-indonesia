@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const csv = require('./lib/csv');
+const i18n = require('./lib/i18n');
 
 const DATA = path.join(__dirname, '..', 'data');
 
@@ -399,6 +400,26 @@ function main() {
     periksaTeks(row.old_name, `nama lama ${row.old_code}`);
     periksaTeks(row.new_name, `nama baru ${row.new_code}`);
     periksaTeks(row.note, `catatan ${row.old_code || row.new_code}`);
+    periksaTeks(row.note_en, `catatan Inggris ${row.old_code || row.new_code}`);
+    periksaTeks(row.note_code, `kode alasan ${row.old_code || row.new_code}`);
+
+    // Catatan tidak boleh berisi teks sembarang. Ia selalu diturunkan dari
+    // note_code, jadi ketiga kolom itu wajib cocok. Pemeriksaan ini menutup
+    // jalan masuk teks asing ke changes.csv lewat penyuntingan manual atau
+    // data hulu, sekaligus menjaga kedua bahasanya tetap sejalan.
+    const kodeAlasan = row.note_code;
+    if (kodeAlasan !== '' && !Object.prototype.hasOwnProperty.call(i18n.NOTE, kodeAlasan)) {
+      fail(`changes: kode alasan tidak dikenal pada ${row.old_code || row.new_code} — "${kodeAlasan}"`);
+    } else {
+      if (row.note !== i18n.noteText(kodeAlasan, 'id'))
+        fail(
+          `changes: catatan pada ${row.old_code || row.new_code} tidak sesuai note_code "${kodeAlasan}" — "${row.note}"`
+        );
+      if (row.note_en !== i18n.noteText(kodeAlasan, 'en'))
+        fail(
+          `changes: catatan Inggris pada ${row.old_code || row.new_code} tidak sesuai note_code "${kodeAlasan}" — "${row.note_en}"`
+        );
+    }
     if (row.old_name !== '' && !NAME_ALLOWED.test(row.old_name))
       fail(`changes: nama lama ${row.old_code} memuat karakter tak dikenal — "${row.old_name}"`);
 
