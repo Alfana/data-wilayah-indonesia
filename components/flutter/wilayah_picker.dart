@@ -1,12 +1,20 @@
+/// Cascading Indonesian area dropdown for Flutter.
 /// Dropdown wilayah bertingkat untuk Flutter.
 ///
-/// Hanya memerlukan paket `http`. Salin berkas ini ke proyek Anda.
+/// Only the `http` package is needed. Copy this file into your project.
 ///
 /// ```dart
 /// WilayahPicker(
 ///   onChanged: (pilihan) => debugPrint(pilihan.postalCode ?? '-'),
 /// )
+///
+/// WilayahPicker(labels: WilayahLabels.en)
 /// ```
+///
+/// Interface text follows [WilayahPicker.labels], which defaults to
+/// Indonesian because the people filling in an Indonesian address form
+/// usually read Indonesian. Area names themselves always stay as published,
+/// in Indonesian, whichever labels you pass.
 library;
 
 import 'dart:convert';
@@ -15,6 +23,55 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 const String _baseDefault = 'https://alfana.github.io/data-wilayah-indonesia';
+
+/// Teks antarmuka. Pakai [WilayahLabels.en] untuk bahasa Inggris, atau
+/// susun sendiri untuk bahasa lain.
+@immutable
+class WilayahLabels {
+  const WilayahLabels({
+    required this.province,
+    required this.regency,
+    required this.district,
+    required this.village,
+    required this.loading,
+    required this.choose,
+    required this.failed,
+    required this.postalCode,
+  });
+
+  final String province;
+  final String regency;
+  final String district;
+  final String village;
+  final String loading;
+
+  /// %s diganti nama tingkat wilayah dalam huruf kecil.
+  final String choose;
+  final String failed;
+  final String postalCode;
+
+  static const WilayahLabels id = WilayahLabels(
+    province: 'Provinsi',
+    regency: 'Kabupaten/kota',
+    district: 'Kecamatan',
+    village: 'Desa/kelurahan',
+    loading: 'Memuat ...',
+    choose: 'Pilih %s',
+    failed: 'Gagal memuat data wilayah',
+    postalCode: 'Kode pos',
+  );
+
+  static const WilayahLabels en = WilayahLabels(
+    province: 'Province',
+    regency: 'Regency/city',
+    district: 'District',
+    village: 'Village/urban village',
+    loading: 'Loading ...',
+    choose: 'Select %s',
+    failed: 'Could not load area data',
+    postalCode: 'Postal code',
+  );
+}
 
 /// Satu baris wilayah apa pun tingkatnya.
 @immutable
@@ -113,10 +170,14 @@ class WilayahPicker extends StatefulWidget {
     this.withVillages = true,
     this.onChanged,
     this.api,
+    this.labels = WilayahLabels.id,
   });
 
   final String? base;
   final bool withVillages;
+
+  /// Teks antarmuka. Bawaannya bahasa Indonesia.
+  final WilayahLabels labels;
   final ValueChanged<PilihanWilayah>? onChanged;
 
   /// Boleh diisi sendiri untuk pengujian.
@@ -210,7 +271,11 @@ class _WilayahPickerState extends State<WilayahPicker> {
           labelText: label,
           border: const OutlineInputBorder(),
         ),
-        hint: Text(_loading ? 'Memuat ...' : 'Pilih ${label.toLowerCase()}'),
+        hint: Text(
+          _loading
+              ? widget.labels.loading
+              : widget.labels.choose.replaceFirst('%s', label.toLowerCase()),
+        ),
         items: rows
             .map((row) => DropdownMenuItem(value: row, child: Text(row.name)))
             .toList(growable: false),
@@ -228,12 +293,12 @@ class _WilayahPickerState extends State<WilayahPicker> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'Gagal memuat data wilayah: $_error',
+              '${widget.labels.failed}: $_error',
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
         _dropdown(
-          label: 'Provinsi',
+          label: widget.labels.province,
           rows: _provinces,
           value: _province,
           enabled: true,
@@ -254,7 +319,7 @@ class _WilayahPickerState extends State<WilayahPicker> {
           },
         ),
         _dropdown(
-          label: 'Kabupaten/kota',
+          label: widget.labels.regency,
           rows: _regencies,
           value: _regency,
           enabled: _province != null,
@@ -273,7 +338,7 @@ class _WilayahPickerState extends State<WilayahPicker> {
           },
         ),
         _dropdown(
-          label: 'Kecamatan',
+          label: widget.labels.district,
           rows: _districts,
           value: _district,
           enabled: _regency != null,
@@ -291,7 +356,7 @@ class _WilayahPickerState extends State<WilayahPicker> {
         ),
         if (widget.withVillages)
           _dropdown(
-            label: 'Desa/kelurahan',
+            label: widget.labels.village,
             rows: _villages,
             value: _village,
             enabled: _district != null,
@@ -303,7 +368,7 @@ class _WilayahPickerState extends State<WilayahPicker> {
         if (_village?.postalCode != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('Kode pos: ${_village!.postalCode}'),
+            child: Text('${widget.labels.postalCode}: ${_village!.postalCode}'),
           ),
       ],
     );

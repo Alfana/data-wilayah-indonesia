@@ -1,19 +1,64 @@
 <!--
+  Cascading Indonesian area dropdown for Vue 3.
   Dropdown wilayah bertingkat untuk Vue 3.
 
-  Tanpa dependensi selain Vue dan tanpa pustaka gaya apa pun.
+  No dependency besides Vue and no styling library.
 
-    <WilayahPicker @change="simpan" />
+    <WilayahPicker @change="save" />
+    <WilayahPicker lang="en" />
+    <WilayahPicker :labels="{ province: 'State' }" />
+
+  Interface text follows `lang`, which defaults to Indonesian because the
+  people filling in an Indonesian address form usually read Indonesian. Area
+  names themselves always stay as published, in Indonesian, whatever `lang`
+  says. Pass `labels` to override any individual string.
 -->
+<script>
+// Diletakkan di blok <script> biasa karena <script setup> tidak boleh
+// meng-export apa pun selain komponennya sendiri.
+export const LABELS = {
+  id: {
+    province: 'Provinsi',
+    regency: 'Kabupaten/kota',
+    district: 'Kecamatan',
+    village: 'Desa/kelurahan',
+    loading: 'Memuat ...',
+    chooseProvince: 'Pilih provinsi',
+    chooseRegency: 'Pilih kabupaten/kota',
+    chooseDistrict: 'Pilih kecamatan',
+    chooseVillage: 'Pilih desa/kelurahan',
+    failedProvince: 'Gagal memuat provinsi',
+    postalCode: 'Kode pos',
+  },
+  en: {
+    province: 'Province',
+    regency: 'Regency/city',
+    district: 'District',
+    village: 'Village/urban village',
+    loading: 'Loading ...',
+    chooseProvince: 'Select a province',
+    chooseRegency: 'Select a regency or city',
+    chooseDistrict: 'Select a district',
+    chooseVillage: 'Select a village',
+    failedProvince: 'Could not load provinces',
+    postalCode: 'Postal code',
+  },
+};
+</script>
+
 <script setup>
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useWilayah } from './useWilayah';
 
 const props = defineProps({
   base: { type: String, default: undefined },
   withVillages: { type: Boolean, default: true },
   idPrefix: { type: String, default: 'wilayah' },
+  lang: { type: String, default: 'id' },
+  labels: { type: Object, default: () => ({}) },
 });
+
+const t = computed(() => ({ ...(LABELS[props.lang] ?? LABELS.id), ...props.labels }));
 
 const emit = defineEmits(['change']);
 
@@ -38,31 +83,31 @@ watch(
 <template>
   <div class="wilayah">
     <div class="wilayah-field">
-      <label :for="`${idPrefix}-provinsi`">Provinsi</label>
+      <label :for="`${idPrefix}-provinsi`">{{ t.province }}</label>
       <select
         :id="`${idPrefix}-provinsi`"
         v-model="w.provinceId.value"
         :disabled="w.provinces.loading.value"
       >
-        <option value="">{{ w.provinces.loading.value ? 'Memuat ...' : 'Pilih provinsi' }}</option>
+        <option value="">{{ w.provinces.loading.value ? t.loading : t.chooseProvince }}</option>
         <option v-for="row in w.provinces.rows.value" :key="row.id" :value="row.id">
           {{ row.name }}
         </option>
       </select>
       <p v-if="w.provinces.error.value" role="alert">
-        Gagal memuat provinsi: {{ w.provinces.error.value.message }}
+        {{ t.failedProvince }}: {{ w.provinces.error.value.message }}
       </p>
     </div>
 
     <div class="wilayah-field">
-      <label :for="`${idPrefix}-kabupaten`">Kabupaten/kota</label>
+      <label :for="`${idPrefix}-kabupaten`">{{ t.regency }}</label>
       <select
         :id="`${idPrefix}-kabupaten`"
         v-model="w.regencyId.value"
         :disabled="!w.provinceId.value || w.regencies.loading.value"
       >
         <option value="">
-          {{ w.regencies.loading.value ? 'Memuat ...' : 'Pilih kabupaten/kota' }}
+          {{ w.regencies.loading.value ? t.loading : t.chooseRegency }}
         </option>
         <option v-for="row in w.regencies.rows.value" :key="row.id" :value="row.id">
           {{ row.name }}
@@ -71,13 +116,13 @@ watch(
     </div>
 
     <div class="wilayah-field">
-      <label :for="`${idPrefix}-kecamatan`">Kecamatan</label>
+      <label :for="`${idPrefix}-kecamatan`">{{ t.district }}</label>
       <select
         :id="`${idPrefix}-kecamatan`"
         v-model="w.districtId.value"
         :disabled="!w.regencyId.value || w.districts.loading.value"
       >
-        <option value="">{{ w.districts.loading.value ? 'Memuat ...' : 'Pilih kecamatan' }}</option>
+        <option value="">{{ w.districts.loading.value ? t.loading : t.chooseDistrict }}</option>
         <option v-for="row in w.districts.rows.value" :key="row.id" :value="row.id">
           {{ row.name }}
         </option>
@@ -85,14 +130,14 @@ watch(
     </div>
 
     <div v-if="withVillages" class="wilayah-field">
-      <label :for="`${idPrefix}-desa`">Desa/kelurahan</label>
+      <label :for="`${idPrefix}-desa`">{{ t.village }}</label>
       <select
         :id="`${idPrefix}-desa`"
         v-model="w.villageId.value"
         :disabled="!w.districtId.value || w.villages.loading.value"
       >
         <option value="">
-          {{ w.villages.loading.value ? 'Memuat ...' : 'Pilih desa/kelurahan' }}
+          {{ w.villages.loading.value ? t.loading : t.chooseVillage }}
         </option>
         <option v-for="row in w.villages.rows.value" :key="row.id" :value="row.id">
           {{ row.name }}
@@ -101,7 +146,7 @@ watch(
     </div>
 
     <p v-if="w.postalCode.value">
-      Kode pos: <strong>{{ w.postalCode.value }}</strong>
+      {{ t.postalCode }}: <strong>{{ w.postalCode.value }}</strong>
     </p>
   </div>
 </template>

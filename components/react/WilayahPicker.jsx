@@ -1,18 +1,49 @@
 /**
+ * Cascading Indonesian area dropdown for React.
  * Dropdown wilayah bertingkat untuk React.
  *
- * Tanpa dependensi selain React, tanpa pustaka gaya apa pun — setiap elemen
- * menerima className sendiri supaya mudah disesuaikan dengan Tailwind, CSS
- * Modules, atau apa pun yang Anda pakai.
+ * No dependency besides React and no styling library — every element takes
+ * its own className, so it fits Tailwind, CSS Modules, or whatever you use.
  *
- *   <WilayahPicker onChange={(nilai) => console.log(nilai)} />
+ *   <WilayahPicker onChange={(value) => console.log(value)} />
+ *   <WilayahPicker lang="en" />
+ *   <WilayahPicker labels={{ province: 'State', ... }} />
+ *
+ * Interface text follows `lang`, which defaults to Indonesian because the
+ * people filling in an Indonesian address form usually read Indonesian. Area
+ * names themselves always stay as published, in Indonesian, whatever `lang`
+ * says. Pass `labels` to override any individual string.
  */
 
 import React from 'react';
 import { useWilayah } from './useWilayah';
 
-function Pilihan({ label, value, rows, loading, error, disabled, onChange, className, id }) {
-  const kosong = loading ? 'Memuat ...' : `Pilih ${label.toLowerCase()}`;
+export const LABELS = {
+  id: {
+    province: 'Provinsi',
+    regency: 'Kabupaten/kota',
+    district: 'Kecamatan',
+    village: 'Desa/kelurahan',
+    loading: 'Memuat ...',
+    // %s diisi nama tingkat wilayah dalam huruf kecil.
+    choose: 'Pilih %s',
+    failed: 'Gagal memuat %s',
+    postalCode: 'Kode pos',
+  },
+  en: {
+    province: 'Province',
+    regency: 'Regency/city',
+    district: 'District',
+    village: 'Village/urban village',
+    loading: 'Loading ...',
+    choose: 'Select %s',
+    failed: 'Could not load %s',
+    postalCode: 'Postal code',
+  },
+};
+
+function Pilihan({ label, t, value, rows, loading, error, disabled, onChange, className, id }) {
+  const kosong = loading ? t.loading : t.choose.replace('%s', label.toLowerCase());
 
   return (
     <div className={className?.field}>
@@ -35,7 +66,7 @@ function Pilihan({ label, value, rows, loading, error, disabled, onChange, class
       </select>
       {error && (
         <p className={className?.error} role="alert">
-          Gagal memuat {label.toLowerCase()}: {error.message}
+          {t.failed.replace('%s', label.toLowerCase())}: {error.message}
         </p>
       )}
     </div>
@@ -48,8 +79,11 @@ export function WilayahPicker({
   onChange,
   className = {},
   idPrefix = 'wilayah',
+  lang = 'id',
+  labels,
 }) {
   const w = useWilayah({ base, withVillages });
+  const t = { ...(LABELS[lang] ?? LABELS.id), ...labels };
 
   // Memberi tahu induk setiap kali pilihan berubah, lengkap dengan objek
   // terpilihnya, bukan hanya kodenya.
@@ -62,7 +96,8 @@ export function WilayahPicker({
     <div className={className.root}>
       <Pilihan
         id={`${idPrefix}-provinsi`}
-        label="Provinsi"
+        label={t.province}
+        t={t}
         value={w.value.provinceId}
         rows={w.provinces.rows}
         loading={w.provinces.loading}
@@ -72,7 +107,8 @@ export function WilayahPicker({
       />
       <Pilihan
         id={`${idPrefix}-kabupaten`}
-        label="Kabupaten/kota"
+        label={t.regency}
+        t={t}
         value={w.value.regencyId}
         rows={w.regencies.rows}
         loading={w.regencies.loading}
@@ -83,7 +119,8 @@ export function WilayahPicker({
       />
       <Pilihan
         id={`${idPrefix}-kecamatan`}
-        label="Kecamatan"
+        label={t.district}
+        t={t}
         value={w.value.districtId}
         rows={w.districts.rows}
         loading={w.districts.loading}
@@ -95,7 +132,8 @@ export function WilayahPicker({
       {withVillages && (
         <Pilihan
           id={`${idPrefix}-desa`}
-          label="Desa/kelurahan"
+          label={t.village}
+          t={t}
           value={w.value.villageId}
           rows={w.villages.rows}
           loading={w.villages.loading}
@@ -107,7 +145,7 @@ export function WilayahPicker({
       )}
       {w.postalCode && (
         <p className={className.postal}>
-          Kode pos: <strong>{w.postalCode}</strong>
+          {t.postalCode}: <strong>{w.postalCode}</strong>
         </p>
       )}
     </div>

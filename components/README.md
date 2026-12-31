@@ -95,6 +95,32 @@ final api = WilayahApi();
 final provinsi = await api.provinces();
 ```
 
+## Bahasa antarmuka
+
+Teks antarmuka ketiganya bisa diganti ke bahasa Inggris. Nama wilayah sendiri
+tidak pernah diterjemahkan: ia selalu tampil sebagaimana diterbitkan.
+
+Bawaannya bahasa Indonesia, karena orang yang mengisi formulir alamat Indonesia
+hampir selalu membaca bahasa Indonesia. Ganti bila pengguna Anda bukan.
+
+```jsx
+<WilayahPicker lang="en" />
+<WilayahPicker labels={{ province: 'State', postalCode: 'ZIP' }} />
+```
+
+```vue
+<WilayahPicker lang="en" />
+<WilayahPicker :labels="{ province: 'State' }" />
+```
+
+```dart
+WilayahPicker(labels: WilayahLabels.en)
+```
+
+Untuk bahasa lain, susun sendiri daftar labelnya. Pada React dan Vue, `labels`
+ditimpakan di atas bahasa yang dipilih, jadi Anda cukup menyebut yang berbeda.
+Pada Flutter, buat satu `WilayahLabels` utuh.
+
 ## Memakai salinan sendiri
 
 Ketiganya menerima alamat dasar lain, misalnya bila Anda menerbitkan salinan
