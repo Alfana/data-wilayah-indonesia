@@ -1,0 +1,15 @@
+# Proyek ini sengaja tanpa dependensi pihak ketiga, jadi tidak ada ekosistem
+# npm yang perlu dipantau. Yang tetap menua adalah action pihak ketiga di
+# dalam workflow: versinya tertinggal diam-diam sampai GitHub mematikan
+# runner lamanya.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "chore"
+    labels:
+      - perawatan
+    open-pull-requests-limit: 3

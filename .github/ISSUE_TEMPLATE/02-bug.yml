@@ -1,0 +1,64 @@
+name: Bug pada kode atau API / Bug in the code or API
+description: Skrip gagal, endpoint tidak sesuai skema, komponen tidak jalan
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Untuk **celah keamanan**, jangan memakai formulir ini. Buka [laporan privat](https://github.com/Alfana/data-wilayah-indonesia/security/advisories/new) — lihat [SECURITY.md](https://github.com/Alfana/data-wilayah-indonesia/blob/main/SECURITY.md).
+
+        *For a security issue, use the private report instead of this form.*
+
+  - type: dropdown
+    id: bagian
+    attributes:
+      label: Bagian mana / Which part
+      options:
+        - API statis (dist/api/...)
+        - Skrip npm (fetch, import, changes, build, validate)
+        - Batas wilayah GeoJSON
+        - Komponen React / Vue / Flutter
+        - Paket npm atau Composer
+        - Halaman demo (GitHub Pages)
+        - OpenAPI atau JSON Schema
+        - Dokumentasi
+    validations:
+      required: true
+
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah menimbulkannya kembali / Steps to reproduce
+      description: Sertakan perintah atau alamat endpoint yang persis.
+      placeholder: |
+        1. npm run import
+        2. npm run validate
+        3. gagal pada baris ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diharapkan
+    attributes:
+      label: Yang diharapkan / Expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: terjadi
+    attributes:
+      label: Yang terjadi / What happened
+      description: Tempelkan galatnya apa adanya, jangan diringkas.
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: lingkungan
+    attributes:
+      label: Node.js dan sistem operasi / Node.js and OS
+      description: "`node --version` dan sistem operasinya. Kosongkan bila tidak relevan."
+      placeholder: "Node 20.11.0, Ubuntu 24.04"
+    validations:
+      required: false

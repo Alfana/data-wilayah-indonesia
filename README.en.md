@@ -318,7 +318,9 @@ A weekly workflow re-downloads the upstream data and opens a pull request when s
 
 ### Found something wrong?
 
-Open an issue with the area code, the name as it currently reads, the name it should be, and an official reference. See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests in English are welcome.
+Open an issue with the **Wrong data** form: the area code, the name as it currently reads, the name it should be, and an official reference. See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests in English are welcome.
+
+For a security problem, do not open a public issue — see [SECURITY.md](SECURITY.md). Taking part here means upholding the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Known limitations
 

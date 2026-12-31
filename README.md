@@ -366,7 +366,9 @@ Sebuah workflow mingguan mengunduh ulang data hulu dan membuka pull request bila
 
 ### Menemukan data yang keliru?
 
-Buka issue dengan menyertakan kode wilayahnya, nama yang tertulis sekarang, nama yang seharusnya, dan rujukan resminya. Lihat [CONTRIBUTING.md](CONTRIBUTING.md).
+Buka issue dengan formulir **Data keliru**: kode wilayahnya, nama yang tertulis sekarang, nama yang seharusnya, dan rujukan resminya. Lihat [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Untuk celah keamanan, jangan membuka issue umum — lihat [SECURITY.md](SECURITY.md). Ikut di sini berarti ikut menjaga [pedoman perilaku](CODE_OF_CONDUCT.md).
 
 ## Batasan yang perlu diketahui
 

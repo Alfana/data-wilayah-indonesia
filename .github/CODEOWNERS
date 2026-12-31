@@ -1,0 +1,12 @@
+# Setiap pull request meminta tinjauan dari pemilik berkas yang disentuh.
+# Every pull request requests a review from the owner of the files it touches.
+
+* @Alfana
+
+# Bagian yang kekeliruannya paling mahal: data terkurasi, aturan impor,
+# pemeriksaan keutuhan, dan hak akses workflow.
+/data/              @Alfana
+/scripts/import.js  @Alfana
+/scripts/validate.js @Alfana
+/.github/workflows/ @Alfana
+/SECURITY.md        @Alfana

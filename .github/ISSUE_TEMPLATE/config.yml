@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Celah keamanan / Security vulnerability
+    url: https://github.com/Alfana/data-wilayah-indonesia/security/advisories/new
+    about: Jangan dibuka sebagai issue umum. Pakai laporan privat ini.
+  - name: Pertanyaan pemakaian / Usage question
+    url: https://github.com/Alfana/data-wilayah-indonesia/discussions
+    about: Bertanya cara memakai API, komponen, atau paketnya.
+  - name: Data hulu / Upstream data
+    url: https://github.com/cahyadsn/wilayah/issues
+    about: Bila kekeliruannya ada di dump hulu, laporkan juga ke sana supaya terbawa ke semua pemakainya.

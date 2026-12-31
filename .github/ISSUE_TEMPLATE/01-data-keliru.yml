@@ -1,0 +1,74 @@
+name: Data keliru / Wrong data
+description: Nama, kode, kode pos, atau koordinat yang tidak sesuai dokumen resmi
+title: "data: "
+labels: ["data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ini kontribusi yang paling berharga. Satu nama desa yang salah bisa menyesatkan ribuan pemakai.
+
+        Data di sini mengikuti **Kepmendagri**. Bila nama di lapangan berbeda dengan Kepmendagri, yang dipakai tetap Kepmendagri — perbedaannya boleh dicatat di sini sebagai keterangan.
+
+        *This data follows the Indonesian ministerial decree. Where local usage differs from the decree, the decree wins; note the difference here as a remark.*
+
+  - type: input
+    id: kode
+    attributes:
+      label: Kode wilayah / Area code
+      description: Bentuk bertitik atau tanpa titik, keduanya diterima.
+      placeholder: "32.73.01.1001"
+    validations:
+      required: true
+
+  - type: input
+    id: sekarang
+    attributes:
+      label: Yang tertulis sekarang / Current value
+      placeholder: "Sukarasa"
+    validations:
+      required: true
+
+  - type: input
+    id: seharusnya
+    attributes:
+      label: Yang seharusnya / Correct value
+      placeholder: "Sukarasa"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kolom
+    attributes:
+      label: Kolom mana / Which field
+      options:
+        - name
+        - code / id
+        - type
+        - postal_code
+        - latitude / longitude
+        - capital
+        - area_km2 / population
+        - status (pulau / island)
+        - lainnya / other
+    validations:
+      required: true
+
+  - type: textarea
+    id: rujukan
+    attributes:
+      label: Rujukan resmi / Official reference
+      description: |
+        Kepmendagri, peraturan daerah, atau laman resmi pemerintah daerah. Sertakan tautan atau nomor dokumennya.
+
+        Tangkapan layar Google Maps atau Wikipedia belum cukup: data ini harus bisa dipertanggungjawabkan terhadap dokumen negara.
+      placeholder: "Kepmendagri No. 300.2.2-2430 Tahun 2025, lampiran halaman 412"
+    validations:
+      required: true
+
+  - type: textarea
+    id: lainnya
+    attributes:
+      label: Keterangan tambahan / Anything else
+    validations:
+      required: false

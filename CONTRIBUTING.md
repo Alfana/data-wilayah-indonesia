@@ -2,11 +2,15 @@
 
 Terima kasih sudah mau membantu. Proyek ini kecil dan sengaja dibuat sederhana, jadi alurnya singkat.
 
+Ikut di sini berarti ikut menjaga [pedoman perilaku](CODE_OF_CONDUCT.md). Untuk celah keamanan, jangan membuka issue umum — lihat [SECURITY.md](SECURITY.md).
+
+*Contributions in English are welcome: issues, pull requests, and commit messages alike. See [README.en.md](README.en.md).*
+
 ## Melaporkan data yang keliru
 
 Ini kontribusi yang paling berharga. Satu nama desa yang salah bisa menyesatkan ribuan pemakai.
 
-Buka issue dan sertakan:
+Buka issue dengan formulir **Data keliru**, yang sudah meminta semuanya:
 
 1. **Kode wilayahnya**, misalnya `32.73.01.1001`.
 2. **Yang tertulis sekarang** di data ini.
@@ -26,7 +30,17 @@ npm run serve      # coba di http://localhost:8080
 
 Tidak ada dependensi pihak ketiga, dan sebaiknya tetap begitu. Node.js 18 ke atas sudah cukup.
 
-Sebelum membuka pull request, pastikan `npm run validate` lolos. CI akan menjalankannya lagi dan menggagalkan build bila ada kesalahan.
+Sebelum membuka pull request, pastikan tiga perintah ini lolos:
+
+```bash
+npm run validate      # keutuhan data
+npm run build         # bangkitkan dist/
+npm run check-schema  # keluaran sesuai schema/
+```
+
+CI menjalankannya lagi dan menggagalkan build bila ada kesalahan. Templat pull request memuat daftar periksa yang sama.
+
+Pull request kecil ditinjau lebih cepat daripada yang besar. Bila perubahannya besar, pecah atau bicarakan dulu lewat issue.
 
 ### Yang diterima dengan senang hati
 
@@ -48,6 +62,13 @@ Bila sebuah koreksi memang perlu dipertahankan, tambahkan sebagai aturan di `scr
 
 ## Gaya penulisan
 
-- Komentar, pesan commit, dan dokumentasi ditulis dalam bahasa Indonesia.
+- Komentar dan pesan commit boleh bahasa Indonesia atau bahasa Inggris. Jangan dicampur dalam satu kalimat.
+- Dokumentasi yang sudah ada dalam dua bahasa — `README.md` dan `README.en.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` — diubah berpasangan. Menyunting satu sisi saja membuat keduanya berselisih diam-diam.
 - Nama berkas, kolom, dan field JSON ditulis dalam bahasa Inggris, mengikuti kebiasaan umum di API publik.
+- Nilai yang berasal dari Kepmendagri tetap berbahasa Indonesia. Padanan Inggrisnya ditaruh di field berakhiran `_en`, dan dipetakan di `scripts/lib/i18n.js` — bukan ditulis langsung di tempat pemakaiannya, supaya tidak ada dua daftar padanan yang bisa berselisih.
+- Alasan pada `data/changes.csv` memakai kode tetap (`note_code`), bukan kalimat bebas. Kalimatnya diturunkan dari kode itu di `scripts/lib/i18n.js`, dan `npm run validate` menolak bila keduanya tidak cocok.
 - Pesan commit singkat dan menjelaskan maksud, bukan hanya berkas yang disentuh. Contoh: `data: perbaiki nama Kota Administrasi Jakarta Utara`.
+
+## Meninjau pekerjaan orang lain
+
+Tinjauan dari siapa pun diterima, bukan hanya dari pengelola. Yang paling berguna: memeriksa apakah rujukan resmi pada sebuah perubahan data benar-benar menyebut yang diklaim.

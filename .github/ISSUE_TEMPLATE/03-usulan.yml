@@ -1,0 +1,46 @@
+name: Usulan / Proposal
+description: Endpoint baru, format ekspor baru, contoh pemakaian, atau perubahan lain
+title: "usul: "
+labels: ["usulan"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dua hal yang perlu disepakati lebih dulu lewat issue, sebelum menulis kode:
+
+        - **Mengubah bentuk jawaban endpoint yang sudah ada** — akan merusak aplikasi orang lain.
+        - **Menambah data dari sumber baru** — sumbernya harus jelas, lisensinya harus memungkinkan distribusi ulang, dan harus dicatat di `NOTICE` serta `data/sources.json`.
+
+        Proyek ini **tanpa dependensi pihak ketiga**, dan sebaiknya tetap begitu.
+
+  - type: textarea
+    id: masalah
+    attributes:
+      label: Masalah apa yang dipecahkan / What problem does this solve
+      description: Jelaskan keadaan nyatanya, bukan hanya solusi yang Anda inginkan.
+    validations:
+      required: true
+
+  - type: textarea
+    id: usulan
+    attributes:
+      label: Usulan / Proposal
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: dampak
+    attributes:
+      label: Dampaknya / Impact
+      options:
+        - label: Mengubah bentuk jawaban endpoint yang sudah ada (breaking change)
+        - label: Menambah dependensi pihak ketiga
+        - label: Menambah data dari sumber baru
+        - label: Tidak satu pun di atas
+
+  - type: textarea
+    id: alternatif
+    attributes:
+      label: Alternatif yang sudah dipertimbangkan / Alternatives considered
+    validations:
+      required: false
