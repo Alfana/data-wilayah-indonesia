@@ -26,7 +26,10 @@ return new class extends Migration
             $table->string('code', 5)->unique();
             $table->string('province_id', 2)->index();
             $table->string('name', 100)->index();
+            // Istilah resmi Kepmendagri. type_en adalah padanan Inggris yang
+            // lazim, bukan padanan hukum.
             $table->enum('type', ['KABUPATEN', 'KOTA']);
+            $table->enum('type_en', ['REGENCY', 'CITY']);
         });
 
         Schema::create($this->table('districts'), function (Blueprint $table): void {
@@ -42,6 +45,7 @@ return new class extends Migration
             $table->string('district_id', 6)->index();
             $table->string('name', 100)->index();
             $table->enum('type', ['DESA', 'KELURAHAN']);
+            $table->enum('type_en', ['VILLAGE', 'URBAN_VILLAGE']);
             $table->string('postal_code', 5)->nullable()->index();
         });
 
@@ -55,6 +59,7 @@ return new class extends Migration
             $table->decimal('latitude', 10, 6)->nullable();
             $table->decimal('longitude', 10, 6)->nullable();
             $table->string('status', 20)->nullable();
+            $table->string('status_en', 20)->nullable();
             $table->decimal('area_km2', 14, 4)->nullable();
             $table->string('notes', 255)->nullable();
         });

@@ -1,13 +1,31 @@
 /**
- * Tipe untuk @alfana/wilayah-indonesia.
+ * Types for @alfana/wilayah-indonesia.
  *
- * Bentuk datanya sama persis dengan API statis di
- * https://alfana.github.io/data-wilayah-indonesia/
+ * The shape matches the static API at
+ * https://alfana.github.io/data-wilayah-indonesia/ exactly.
+ *
+ * Area names and the values of `type` and `status` stay in Indonesian,
+ * because they are official terms from Kepmendagri rather than ordinary
+ * words. English labels are supplied alongside in `type_en` and `status_en`;
+ * treat those as approximations, not legal equivalents.
  */
 
+/** Second-level area. KABUPATEN is rural, KOTA is urban. */
 export type RegencyType = 'KABUPATEN' | 'KOTA';
+export type RegencyTypeEn = 'REGENCY' | 'CITY';
+
+/** Fourth-level area. DESA governs itself, KELURAHAN is an urban ward. */
 export type VillageType = 'DESA' | 'KELURAHAN';
+export type VillageTypeEn = 'VILLAGE' | 'URBAN_VILLAGE';
+
 export type IslandStatus = 'BERPENGHUNI' | 'TIDAK BERPENGHUNI';
+export type IslandStatusEn = 'INHABITED' | 'UNINHABITED';
+
+/** Why a 2022 code was matched to the code in force now. */
+export type ChangeNoteCode =
+  | 'matched_by_name_same_parent'
+  | 'matched_by_unique_name_nationwide'
+  | 'ambiguous_successors';
 export type Level = 'province' | 'regency' | 'district' | 'village' | 'island';
 
 export interface Province {
@@ -23,6 +41,8 @@ export interface Regency {
   province_code: string;
   name: string;
   type: RegencyType;
+  /** English label for `type`. An approximation, not a legal equivalent. */
+  type_en: RegencyTypeEn;
 }
 
 export interface District {
@@ -40,7 +60,9 @@ export interface Village {
   district_code: string;
   name: string;
   type: VillageType;
-  /** Lima angka, atau null bila data hulu belum mencatatnya. */
+  /** English label for `type`. An approximation, not a legal equivalent. */
+  type_en: VillageTypeEn;
+  /** Five digits, or null when the upstream source does not record one. */
   postal_code: string | null;
 }
 
@@ -49,13 +71,15 @@ export interface Island {
   code: string;
   province_id: string;
   province_code: string;
-  /** Null bila pulau tercatat di tingkat provinsi saja. */
+  /** Null when the island is recorded at province level only. */
   regency_id: string | null;
   regency_code: string | null;
   name: string;
   latitude: number | null;
   longitude: number | null;
   status: IslandStatus | null;
+  /** English label for `status`. Null when unrecorded. */
+  status_en: IslandStatusEn | null;
   area_km2: number | null;
   notes: string | null;
 }
@@ -67,9 +91,14 @@ export interface Change {
   new_code: string | null;
   new_id: string | null;
   new_name: string | null;
-  /** `by_name` berarti dugaan berdasarkan kesamaan nama. Periksa sebelum dipakai. */
+  /** `by_name` means it was inferred from matching names. Verify before use. */
   confidence: 'exact' | 'by_name';
+  /** Reason for the match, in Indonesian. */
   note: string | null;
+  /** Reason for the match, in English. */
+  note_en: string | null;
+  /** Stable machine-readable form of `note`. Prefer this over the prose. */
+  note_code: ChangeNoteCode | null;
 }
 
 export interface Meta {
@@ -99,7 +128,7 @@ export function districts(regencyId?: string): District[];
 export function villages(districtId?: string): Village[];
 export function islands(filter?: { provinceId?: string; regencyId?: string }): Island[];
 
-/** Mencari satu wilayah berdasarkan kode tanpa titik. Tingkatnya ditebak dari panjang kode. */
+/** Finds one area by its dotless code. The level is inferred from the length. */
 export function find(id: string): Province | Regency | District | Village | Island | null;
 
 export function postalCode(villageId: string): string | null;

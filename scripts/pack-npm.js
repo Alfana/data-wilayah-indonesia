@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const csv = require('./lib/csv');
+const i18n = require('./lib/i18n');
 
 const ROOT = path.join(__dirname, '..');
 const DATA = path.join(ROOT, 'data');
@@ -56,6 +57,7 @@ function main() {
       province_code: r.province_code,
       name: r.name,
       type: r.type,
+      type_en: i18n.translate(i18n.REGENCY_TYPE, r.type),
     }))
   );
   total += tulis(
@@ -77,6 +79,7 @@ function main() {
       district_code: r.district_code,
       name: r.name,
       type: r.type,
+      type_en: i18n.translate(i18n.VILLAGE_TYPE, r.type),
       postal_code: text(r.postal_code),
     }))
   );
@@ -93,6 +96,7 @@ function main() {
       latitude: num(r.latitude),
       longitude: num(r.longitude),
       status: text(r.status),
+      status_en: i18n.translate(i18n.ISLAND_STATUS, r.status),
       area_km2: num(r.area_km2),
       notes: text(r.notes),
     }))
@@ -108,6 +112,8 @@ function main() {
       new_name: text(r.new_name),
       confidence: r.confidence,
       note: text(r.note),
+      note_en: text(r.note_en),
+      note_code: text(r.note_code),
     }))
   );
 

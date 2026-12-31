@@ -1,124 +1,198 @@
 /**
- * Tipe TypeScript untuk Data Wilayah Indonesia.
+ * TypeScript types for Data Wilayah Indonesia.
  *
- * Salin berkas ini ke proyek Anda, atau rujuk langsung:
+ * Copy this file into your project, or reference it directly:
  *   import type { Province, Regency } from './types'
+ *
+ * Area names and the values of `type` and `status` stay in Indonesian,
+ * because they are official terms from Kepmendagri rather than ordinary
+ * words. Where a usable English label exists it is supplied alongside, in
+ * `type_en` and `status_en`. Those are approximations, not legal
+ * equivalents, so prefer the Indonesian value when citing official sources.
+ *
+ * The four administrative levels, largest first: provinsi (province),
+ * kabupaten/kota (regency/city), kecamatan (district), desa/kelurahan
+ * (village/urban village).
  */
 
-/** Jenis kabupaten/kota menurut nomenklatur Kemendagri. */
+/** Kind of second-level area, in the official Kemendagri wording. */
 export type RegencyType = 'KABUPATEN' | 'KOTA';
 
-/** Jenis wilayah setingkat desa. Kelurahan berkode urut 1xxx, desa 2xxx. */
+/** English label for RegencyType. KABUPATEN is rural, KOTA is urban. */
+export type RegencyTypeEn = 'REGENCY' | 'CITY';
+
+/**
+ * Kind of fourth-level area. A KELURAHAN is an urban ward run by the regency
+ * or city and carries a code starting 1xxx; a DESA governs itself and carries
+ * a code starting 2xxx.
+ */
 export type VillageType = 'DESA' | 'KELURAHAN';
 
-/** Dipakai pada endpoint rincian provinsi dan kabupaten/kota. */
+/** English label for VillageType. */
+export type VillageTypeEn = 'VILLAGE' | 'URBAN_VILLAGE';
+
+/** Whether an island is inhabited, in the official Kepmendagri wording. */
+export type IslandStatus = 'BERPENGHUNI' | 'TIDAK BERPENGHUNI';
+
+/** English label for IslandStatus. */
+export type IslandStatusEn = 'INHABITED' | 'UNINHABITED';
+
+/** Returned by the province and regency detail endpoints. */
 export interface RegionMeta {
-  /** Nama ibu kota. Null bila tidak tercatat. */
+  /** Name of the capital. Null when unrecorded. */
   capital: string | null;
-  /** Lintang titik pusat, derajat desimal. */
+  /** Latitude of the centre point, decimal degrees, WGS 84. */
   latitude: number | null;
-  /** Bujur titik pusat, derajat desimal. */
+  /** Longitude of the centre point, decimal degrees, WGS 84. */
   longitude: number | null;
-  /** Ketinggian ibu kota dari permukaan laut, meter. */
+  /** Elevation of the capital above sea level, in metres. */
   elevation_m: number | null;
-  /** Selisih zona waktu terhadap UTC dalam jam: 7 WIB, 8 WITA, 9 WIT. */
+  /** Offset from UTC in hours: 7 for WIB, 8 for WITA, 9 for WIT. */
   timezone_utc_offset: number | null;
-  /** Luas wilayah, kilometer persegi. */
+  /** Area in square kilometres. */
   area_km2: number | null;
-  /** Jumlah penduduk menurut Ditjen Dukcapil. */
+  /** Population according to Ditjen Dukcapil. */
   population: number | null;
 }
 
 export interface Province {
-  /** Kode tanpa titik, dipakai pada alamat endpoint. Contoh: "32". */
+  /** Official code with the dots removed, used in endpoint paths. "32". */
   id: string;
-  /** Kode resmi bertitik sesuai Kepmendagri. Contoh: "32". */
+  /** Official dotted code from Kepmendagri. "32". */
   code: string;
+  /** Official name, in Indonesian. Not translated. */
   name: string;
 }
 
 export interface Regency {
-  /** Contoh: "3273". */
+  /** "3273". */
   id: string;
-  /** Contoh: "32.73". */
+  /** "32.73". */
   code: string;
   province_id: string;
   province_code: string;
+  /** Official name, in Indonesian. Not translated. */
   name: string;
+  /** Official Indonesian term. */
   type: RegencyType;
+  /** English label for `type`. An approximation, not a legal equivalent. */
+  type_en: RegencyTypeEn;
 }
 
 export interface District {
-  /** Contoh: "327301". */
+  /** "327301". */
   id: string;
-  /** Contoh: "32.73.01". */
+  /** "32.73.01". */
   code: string;
   regency_id: string;
   regency_code: string;
+  /** Official name, in Indonesian. Not translated. */
   name: string;
 }
 
-/** Status penghunian pulau menurut Kepmendagri. */
-export type IslandStatus = 'BERPENGHUNI' | 'TIDAK BERPENGHUNI';
-
 export interface Village {
-  /** Contoh: "3273011001". */
+  /** "3273011001". */
   id: string;
-  /** Contoh: "32.73.01.1001". */
+  /** "32.73.01.1001". */
   code: string;
   district_id: string;
   district_code: string;
+  /** Official name, in Indonesian. Not translated. */
   name: string;
+  /** Official Indonesian term. */
   type: VillageType;
-  /** Lima angka. Null bila data hulu belum mencatatnya. */
+  /** English label for `type`. An approximation, not a legal equivalent. */
+  type_en: VillageTypeEn;
+  /** Five digits. Null when the upstream source does not record one. */
   postal_code: string | null;
 }
 
 export interface Island {
-  /** Contoh: "110140001". */
+  /** "110140001". */
   id: string;
-  /** Contoh: "11.01.40001". */
+  /** "11.01.40001". */
   code: string;
   province_id: string;
   province_code: string;
-  /** Null bila pulau tercatat di tingkat provinsi saja. */
+  /** Null when the island is recorded at province level only. */
   regency_id: string | null;
-  /** Null bila pulau tercatat di tingkat provinsi saja. */
+  /** Null when the island is recorded at province level only. */
   regency_code: string | null;
+  /** Official name, in Indonesian. Not translated. */
   name: string;
   latitude: number | null;
   longitude: number | null;
+  /** Official Indonesian term. Null when unrecorded. */
   status: IslandStatus | null;
+  /** English label for `status`. Null when unrecorded. */
+  status_en: IslandStatusEn | null;
   area_km2: number | null;
-  /** Catatan resmi, biasanya penyesuaian koordinat atau status PPKT. */
+  /** Official remarks, in Indonesian. Usually a coordinate or PPKT note. */
   notes: string | null;
 }
 
-/** Jawaban endpoint api/province/{id}.json */
+/** Response of api/province/{id}.json */
 export type ProvinceDetail = Province & RegionMeta & { regencies_count: number };
 
-/** Jawaban endpoint api/regency/{id}.json */
+/** Response of api/regency/{id}.json */
 export type RegencyDetail = Regency & RegionMeta & { districts_count: number };
 
-/** Jawaban endpoint api/district/{id}.json */
+/** Response of api/district/{id}.json */
 export type DistrictDetail = District & { villages_count: number };
 
-/** Jawaban endpoint api/village/{id}.json */
+/** Response of api/village/{id}.json */
 export type VillageDetail = Village;
 
-/** Jawaban endpoint api/island/{id}.json */
+/** Response of api/island/{id}.json */
 export type IslandDetail = Island;
 
-/** Jawaban endpoint api/search-index.json */
+/** Why a 2022 code was matched to the code in force now. */
+export type ChangeNoteCode =
+  | 'matched_by_name_same_parent'
+  | 'matched_by_unique_name_nationwide'
+  | 'ambiguous_successors';
+
+/** One row of api/changes.json */
+export interface Change {
+  /** Code as it stood in 2022. */
+  old_code: string | null;
+  old_name: string | null;
+  /**
+   * reformatted: only the spelling of the code changed.
+   * renamed: same code, different name.
+   * moved: the code itself changed.
+   * removed: no successor found.
+   * added: the area is new.
+   */
+  status: 'reformatted' | 'renamed' | 'moved' | 'removed' | 'added';
+  /** Code in force now. */
+  new_code: string | null;
+  /** `new_code` with the dots removed. */
+  new_id: string | null;
+  new_name: string | null;
+  /**
+   * exact: derived from the codes themselves.
+   * by_name: inferred from matching names, so verify before relying on it.
+   */
+  confidence: 'exact' | 'by_name';
+  /** Reason for the match, in Indonesian. */
+  note: string | null;
+  /** Reason for the match, in English. */
+  note_en: string | null;
+  /** Stable machine-readable form of `note`. Prefer this over the prose. */
+  note_code: ChangeNoteCode | null;
+}
+
+/** Response of api/search-index.json */
 export interface SearchIndex {
   fields: ['id', 'name', 'level'];
   levels: Record<'1' | '2' | '3', 'province' | 'regency' | 'district'>;
   note: string;
-  /** Setiap baris: [id, nama, level]. */
+  /** Each row is [id, name, level]. */
   rows: Array<[string, string, 1 | 2 | 3]>;
 }
 
-/** Jawaban endpoint api/meta.json */
+/** Response of api/meta.json */
 export interface Meta {
   name: string;
   version: string;

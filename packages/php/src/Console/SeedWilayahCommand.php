@@ -20,12 +20,12 @@ final class SeedWilayahCommand extends Command
     /** Kolom yang diisi untuk tiap tabel, searah dengan migrasi bawaan. */
     private const COLUMNS = [
         'provinces' => ['id', 'code', 'name'],
-        'regencies' => ['id', 'code', 'province_id', 'name', 'type'],
+        'regencies' => ['id', 'code', 'province_id', 'name', 'type', 'type_en'],
         'districts' => ['id', 'code', 'regency_id', 'name'],
-        'villages' => ['id', 'code', 'district_id', 'name', 'type', 'postal_code'],
+        'villages' => ['id', 'code', 'district_id', 'name', 'type', 'type_en', 'postal_code'],
         'islands' => [
             'id', 'code', 'province_id', 'regency_id', 'name',
-            'latitude', 'longitude', 'status', 'area_km2', 'notes',
+            'latitude', 'longitude', 'status', 'status_en', 'area_km2', 'notes',
         ],
     ];
 
