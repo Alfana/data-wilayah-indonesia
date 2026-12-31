@@ -90,7 +90,7 @@ All paths are relative to `https://alfana.github.io/data-wilayah-indonesia/`.
 | `api/province/{id}.json` | province, with capital, coordinates, area, population |
 | `api/regency/{id}.json` | regency or city, with the same metadata |
 | `api/district/{id}.json` | district |
-| `api/village/{id}.json` | village, including its postal code |
+| `api/village/{id}.json` | village, with its postal code and the name of every parent |
 | `api/island/{id}.json` | island, with coordinates, area, and whether it is inhabited |
 
 ### Everything else
@@ -98,6 +98,9 @@ All paths are relative to `https://alfana.github.io/data-wilayah-indonesia/`.
 | Path | Contents |
 | --- | --- |
 | `api/search-index.json` | compact index of provinces, regencies, and districts for client-side search |
+| `api/search-index/villages.json` | all 83,762 villages as `[id, name]` pairs, 2.2 MB |
+| `api/search-index/villages/{provinceId}.json` | villages of one province only, about 60 KB each |
+| `api/search-index/islands.json` | all 17,374 islands as `[id, name]` pairs |
 | `api/meta.json` | data version, legal basis, row counts, list of sources |
 | `openapi.yaml` | OpenAPI 3.1 spec covering every endpoint |
 | `schema/*.schema.json` | JSON Schema for each shape |
@@ -139,6 +142,48 @@ All paths are relative to `https://alfana.github.io/data-wilayah-indonesia/`.
   "regencies_count": 27
 }
 ```
+
+### Detail endpoints carry their parents
+
+A **detail** endpoint includes the name of every parent up to the province, so
+one request is enough to compose a full address:
+
+```jsonc
+// api/village/1101012001.json
+{
+  "id": "1101012001", "code": "11.01.01.2001",
+  "name": "Keude Bakongan", "type": "DESA", "type_en": "VILLAGE",
+  "postal_code": "23773",
+
+  "district_id": "110101",  "district_code": "11.01.01",  "district_name": "Bakongan",
+  "regency_id":  "1101",    "regency_code":  "11.01",     "regency_name":  "Kabupaten Aceh Selatan",
+  "regency_type": "KABUPATEN", "regency_type_en": "REGENCY",
+  "province_id": "11",      "province_code": "11",        "province_name": "Aceh"
+}
+```
+
+A **list** endpoint does not, and should not: there the parent is already
+implied by the path you called, and repeating it would duplicate the same name
+thousands of times.
+
+### Searching by name
+
+`api/search-index.json` holds provinces, regencies, and districts — 7,837 rows,
+200 KB. Small enough to load once in a browser.
+
+Villages live in their own files, being eleven times as numerous:
+
+```js
+// One province only — about 60 KB.
+const idx = await fetch(base + 'api/search-index/villages/32.json').then((r) => r.json());
+const hits = idx.rows.filter(([, name]) => name.toLowerCase().includes('sukarasa'));
+
+// The whole country at once — 2.2 MB.
+const all = await fetch(base + 'api/search-index/villages.json').then((r) => r.json());
+```
+
+Each row is just `[id, name]`. The district, regency, and province are the
+leading 6, 4, and 2 digits of that `id`, so they are not repeated.
 
 ### Two forms of the code
 

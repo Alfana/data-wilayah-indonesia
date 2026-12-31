@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/province-detail.schema.json",
+  "title": "Province, in detail",
+  "description": "Response of api/province/{id}.json. The list at api/provinces.json carries only the first three fields; everything beyond them is returned by this endpoint alone.",
+  "type": "object",
+  "required": [
+    "id",
+    "code",
+    "name",
+    "capital",
+    "latitude",
+    "longitude",
+    "elevation_m",
+    "timezone_utc_offset",
+    "area_km2",
+    "population",
+    "regencies_count"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^\\d{2}$",
+      "description": "Official code with the dots removed, used in endpoint paths."
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^\\d{2}$",
+      "description": "Official code as published in Kepmendagri No 300.2.2-2430/2025."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Official name, in Indonesian. Not translated."
+    },
+    "capital": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Name of the capital. Null when unrecorded."
+    },
+    "latitude": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -11,
+      "maximum": 6,
+      "description": "Centre point, decimal degrees, WGS 84."
+    },
+    "longitude": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 95,
+      "maximum": 141,
+      "description": "Centre point, decimal degrees, WGS 84."
+    },
+    "elevation_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Elevation of the capital above sea level, in metres."
+    },
+    "timezone_utc_offset": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "enum": [
+        7,
+        8,
+        9,
+        null
+      ],
+      "description": "Hours from UTC: 7 WIB, 8 WITA, 9 WIT."
+    },
+    "area_km2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area in square kilometres."
+    },
+    "population": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Population according to Ditjen Dukcapil."
+    },
+    "regencies_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many regencies and cities this province contains."
+    }
+  }
+}

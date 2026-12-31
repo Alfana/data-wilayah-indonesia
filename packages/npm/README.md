@@ -31,6 +31,16 @@ wilayah.villages('327301');       // desa/kelurahan di satu kecamatan
 
 wilayah.postalCode('3273011001'); // "40152"
 wilayah.find('3273');             // { id, code, name, type, ... }
+
+// Satu wilayah berikut nama seluruh induknya, sama bentuknya dengan yang
+// dijawab endpoint api/village/{id}.json.
+wilayah.detail('3273011001');
+// { id: '3273011001', name: 'Sukarasa', type: 'KELURAHAN', postal_code: '40152',
+//   district_name: 'Sukasari', regency_name: 'Kota Bandung', province_name: 'Jawa Barat', ... }
+
+// Hanya induknya, dari yang terbesar. Kosong untuk provinsi.
+wilayah.ancestors('3273011001').map((r) => r.name);
+// [ 'Jawa Barat', 'Kota Bandung', 'Sukasari' ]
 ```
 
 Modul ES juga didukung:

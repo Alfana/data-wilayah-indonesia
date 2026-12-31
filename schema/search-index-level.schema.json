@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/search-index-level.schema.json",
+  "title": "Search index for one level",
+  "description": "Response of api/search-index/villages.json, api/search-index/villages/{provinceId}.json, and api/search-index/islands.json. Every row belongs to the same level, so the level is stated once for the whole file instead of on each row. The parent codes are the leading digits of id, so they are not repeated either.",
+  "type": "object",
+  "required": ["fields", "level", "note", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "fields": {
+      "type": "array",
+      "description": "Order of the values in every row.",
+      "prefixItems": [{ "const": "id" }, { "const": "name" }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "level": {
+      "enum": ["village", "island"],
+      "description": "Which level every row in this file belongs to."
+    },
+    "province_id": {
+      "type": "string",
+      "pattern": "^\\d{2}$",
+      "description": "Present only in the per-province files; absent from the nationwide ones."
+    },
+    "note": { "type": "string", "minLength": 1 },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "prefixItems": [
+          { "type": "string", "pattern": "^\\d{9,10}$" },
+          { "type": "string", "minLength": 1 }
+        ]
+      }
+    }
+  }
+}

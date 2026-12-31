@@ -87,7 +87,7 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
 | `api/province/{id}.json` | provinsi, termasuk ibu kota, koordinat, luas, penduduk |
 | `api/regency/{id}.json` | kabupaten/kota, dengan metadata yang sama |
 | `api/district/{id}.json` | kecamatan |
-| `api/village/{id}.json` | desa/kelurahan, termasuk kode pos |
+| `api/village/{id}.json` | desa/kelurahan, termasuk kode pos dan nama seluruh induknya |
 | `api/island/{id}.json` | pulau, termasuk koordinat, luas, dan status penghunian |
 
 ### Lain-lain
@@ -95,6 +95,9 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
 | Alamat | Isi |
 | --- | --- |
 | `api/search-index.json` | indeks ringkas provinsi, kabupaten/kota, dan kecamatan untuk pencarian di sisi klien |
+| `api/search-index/villages.json` | seluruh 83.762 desa/kelurahan sebagai pasangan `[id, nama]`, 2,2 MB |
+| `api/search-index/villages/{provinceId}.json` | desa/kelurahan dalam satu provinsi saja, rata-rata 60 KB |
+| `api/search-index/islands.json` | seluruh 17.374 pulau sebagai pasangan `[id, nama]` |
 | `api/meta.json` | versi data, dasar hukum, jumlah baris, dan daftar sumber |
 | `openapi.yaml` | spesifikasi OpenAPI 3.1 untuk seluruh endpoint |
 | `schema/*.schema.json` | JSON Schema tiap bentuk data |
@@ -135,6 +138,48 @@ Semua alamat relatif terhadap `https://alfana.github.io/data-wilayah-indonesia/`
   "regencies_count": 27
 }
 ```
+
+### Rincian membawa nama induknya
+
+Endpoint **rincian** menyertakan nama seluruh induk sampai provinsi, jadi satu
+permintaan sudah cukup untuk menyusun alamat lengkap:
+
+```jsonc
+// api/village/1101012001.json
+{
+  "id": "1101012001", "code": "11.01.01.2001",
+  "name": "Keude Bakongan", "type": "DESA", "type_en": "VILLAGE",
+  "postal_code": "23773",
+
+  "district_id": "110101",  "district_code": "11.01.01",  "district_name": "Bakongan",
+  "regency_id":  "1101",    "regency_code":  "11.01",     "regency_name":  "Kabupaten Aceh Selatan",
+  "regency_type": "KABUPATEN", "regency_type_en": "REGENCY",
+  "province_id": "11",      "province_code": "11",        "province_name": "Aceh"
+}
+```
+
+Endpoint **daftar** tidak membawanya, dan memang sebaiknya begitu: di sana
+induknya sudah tersirat dari alamat yang Anda panggil, dan mencantumkannya akan
+menggandakan nama yang sama ribuan kali.
+
+### Mencari berdasarkan nama
+
+`api/search-index.json` memuat provinsi, kabupaten/kota, dan kecamatan — 7.837
+baris, 200 KB. Cukup kecil untuk dimuat sekali di peramban.
+
+Desa dipisah karena jumlahnya sebelas kali lipat:
+
+```js
+// Satu provinsi saja — rata-rata 60 KB.
+const idx = await fetch(base + 'api/search-index/villages/32.json').then((r) => r.json());
+const cocok = idx.rows.filter(([, nama]) => nama.toLowerCase().includes('sukarasa'));
+
+// Seluruh Indonesia sekaligus — 2,2 MB.
+const semua = await fetch(base + 'api/search-index/villages.json').then((r) => r.json());
+```
+
+Barisnya cukup `[id, nama]`. Kecamatan, kabupaten/kota, dan provinsinya adalah
+6, 4, dan 2 angka pertama `id` itu sendiri, jadi tidak perlu disebut ulang.
 
 ### Dua bentuk kode
 

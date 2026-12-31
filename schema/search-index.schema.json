@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alfana.github.io/data-wilayah-indonesia/schema/search-index.schema.json",
+  "title": "Search index across levels",
+  "description": "Response of api/search-index.json. A compact index of provinces, regencies, and districts for client-side search. Rows are arrays rather than objects so the file stays small: the field order is given by fields.",
+  "type": "object",
+  "required": ["fields", "levels", "note", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "fields": {
+      "type": "array",
+      "description": "Order of the values in every row.",
+      "prefixItems": [{ "const": "id" }, { "const": "name" }, { "const": "level" }],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "levels": {
+      "type": "object",
+      "description": "What the numeric level in each row means.",
+      "additionalProperties": false,
+      "required": ["1", "2", "3"],
+      "properties": {
+        "1": { "const": "province" },
+        "2": { "const": "regency" },
+        "3": { "const": "district" }
+      }
+    },
+    "note": { "type": "string", "minLength": 1 },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "prefixItems": [
+          { "type": "string", "pattern": "^\\d{2}(\\d{2})?(\\d{2})?$" },
+          { "type": "string", "minLength": 1 },
+          { "type": "integer", "enum": [1, 2, 3] }
+        ]
+      }
+    }
+  }
+}

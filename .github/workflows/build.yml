@@ -37,6 +37,11 @@ jobs:
       - name: Pastikan keluaran sesuai skema
         run: npm run check-schema
 
+      # Dijalankan setelah build: sebagian pengujian memeriksa keluaran di
+      # dist/, dan melewati dirinya sendiri bila folder itu belum ada.
+      - name: Jalankan pengujian
+        run: npm test
+
       - name: Ringkasan
         run: |
           {

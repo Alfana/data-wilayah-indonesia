@@ -131,20 +131,56 @@ export interface Island {
   notes: string | null;
 }
 
+/**
+ * The names of an area's parents, as carried by every detail endpoint.
+ *
+ * Detail endpoints carry them so that one request is enough to compose a
+ * full address. The list endpoints do not: there the parent is already
+ * implied by the path you called, and repeating it would duplicate the same
+ * name thousands of times.
+ */
+export interface DistrictParents {
+  /** Official name of the parent regency or city, in Indonesian. */
+  regency_name: string;
+  regency_type: RegencyType;
+  /** English label for `regency_type`. An approximation, not a legal equivalent. */
+  regency_type_en: RegencyTypeEn;
+  province_id: string;
+  province_code: string;
+  /** Official name of the parent province, in Indonesian. */
+  province_name: string;
+}
+
 /** Response of api/province/{id}.json */
 export type ProvinceDetail = Province & RegionMeta & { regencies_count: number };
 
 /** Response of api/regency/{id}.json */
-export type RegencyDetail = Regency & RegionMeta & { districts_count: number };
+export type RegencyDetail = Regency &
+  RegionMeta & {
+    /** Official name of the parent province, in Indonesian. */
+    province_name: string;
+    districts_count: number;
+  };
 
 /** Response of api/district/{id}.json */
-export type DistrictDetail = District & { villages_count: number };
+export type DistrictDetail = District & DistrictParents & { villages_count: number };
 
 /** Response of api/village/{id}.json */
-export type VillageDetail = Village;
+export type VillageDetail = Village &
+  DistrictParents & {
+    /** Official name of the parent district, in Indonesian. */
+    district_name: string;
+    regency_id: string;
+    regency_code: string;
+  };
 
 /** Response of api/island/{id}.json */
-export type IslandDetail = Island;
+export type IslandDetail = Island & {
+  /** Official name of the parent province, in Indonesian. */
+  province_name: string;
+  /** Null when the island is recorded at province level only. */
+  regency_name: string | null;
+};
 
 /** Why a 2022 code was matched to the code in force now. */
 export type ChangeNoteCode =
@@ -190,6 +226,25 @@ export interface SearchIndex {
   note: string;
   /** Each row is [id, name, level]. */
   rows: Array<[string, string, 1 | 2 | 3]>;
+}
+
+/**
+ * Response of api/search-index/villages.json,
+ * api/search-index/villages/{provinceId}.json, and
+ * api/search-index/islands.json.
+ *
+ * Every row belongs to the same level, so the level is stated once for the
+ * whole file. The parents are the leading digits of `id` — 6, 4, and 2 for a
+ * village; 4 and 2 for an island — so they are not repeated either.
+ */
+export interface SearchIndexLevel {
+  fields: ['id', 'name'];
+  level: 'village' | 'island';
+  /** Present only in the per-province files. */
+  province_id?: string;
+  note: string;
+  /** Each row is [id, name]. */
+  rows: Array<[string, string]>;
 }
 
 /** Response of api/meta.json */

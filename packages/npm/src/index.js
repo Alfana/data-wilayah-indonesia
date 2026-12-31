@@ -154,6 +154,83 @@ function search(query, opsi = {}) {
     .map(({ level, row }) => ({ level, ...row }));
 }
 
+/**
+ * Satu wilayah berikut nama seluruh induknya, sama bentuknya dengan yang
+ * dijawab endpoint rincian api/{level}/{id}.json.
+ *
+ * Dipakai bila yang Anda punya hanya kode desa dan yang Anda perlukan adalah
+ * alamat lengkapnya, tanpa harus memanggil find() empat kali.
+ *
+ * @param {string} id kode tanpa titik, tingkat mana pun
+ * @returns {object | null} Null bila kodenya tidak dikenal.
+ */
+function detail(id) {
+  const row = find(id);
+  if (!row) return null;
+
+  const kunci = String(id);
+  const induk = (panjang) => (kunci.length > panjang ? find(kunci.slice(0, panjang)) : null);
+
+  // Pulau berkode 9 angka: 2 provinsi, 2 kabupaten/kota, 5 nomor urut. Bagian
+  // kabupaten "00" berarti pulau itu tercatat di tingkat provinsi saja.
+  if (kunci.length === 9) {
+    return {
+      ...row,
+      province_name: find(kunci.slice(0, 2))?.name ?? null,
+      regency_name: row.regency_id ? (find(row.regency_id)?.name ?? null) : null,
+    };
+  }
+
+  const kecamatan = induk(6);
+  const kabupaten = induk(4);
+  const provinsi = induk(2);
+
+  return {
+    ...row,
+    ...(kecamatan ? { district_name: kecamatan.name } : {}),
+    ...(kabupaten
+      ? {
+          regency_id: kabupaten.id,
+          regency_code: kabupaten.code,
+          regency_name: kabupaten.name,
+          regency_type: kabupaten.type,
+          regency_type_en: kabupaten.type_en,
+        }
+      : {}),
+    ...(provinsi
+      ? {
+          province_id: provinsi.id,
+          province_code: provinsi.code,
+          province_name: provinsi.name,
+        }
+      : {}),
+  };
+}
+
+/**
+ * Daftar induk sebuah wilayah, dari yang terbesar ke yang terkecil, tanpa
+ * wilayah itu sendiri. Kosong untuk provinsi.
+ *
+ * @param {string} id kode tanpa titik
+ * @returns {Array<object>}
+ */
+function ancestors(id) {
+  const kunci = String(id);
+  if (!find(kunci)) return [];
+
+  const panjang = kunci.length === 9 ? [2, 4] : [2, 4, 6];
+  const hasil = [];
+  for (const n of panjang) {
+    if (kunci.length <= n) break;
+    const potong = kunci.slice(0, n);
+    // Pulau tingkat provinsi berkode "00" pada bagian kabupaten/kota.
+    if (kunci.length === 9 && n === 4 && potong.slice(2) === '00') continue;
+    const row = find(potong);
+    if (row) hasil.push(row);
+  }
+  return hasil;
+}
+
 /** Perubahan kode sejak Kepmendagri 2022, untuk memigrasikan data lama. */
 function changes(oldCode) {
   const rows = muat('changes');
@@ -175,6 +252,8 @@ module.exports = {
   villages,
   islands,
   find,
+  detail,
+  ancestors,
   postalCode,
   search,
   changes,

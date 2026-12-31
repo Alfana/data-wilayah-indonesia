@@ -131,6 +131,37 @@ export function islands(filter?: { provinceId?: string; regencyId?: string }): I
 /** Finds one area by its dotless code. The level is inferred from the length. */
 export function find(id: string): Province | Regency | District | Village | Island | null;
 
+/** The names of an area's parents, as the detail endpoints carry them. */
+export interface Parents {
+  district_name?: string;
+  regency_id?: string;
+  regency_code?: string;
+  regency_name?: string;
+  regency_type?: RegencyType;
+  regency_type_en?: RegencyTypeEn;
+  province_id?: string;
+  province_code?: string;
+  province_name?: string;
+}
+
+/**
+ * One area together with the names of all its parents, shaped exactly like the
+ * api/{level}/{id}.json endpoints. Use it when all you hold is a village code
+ * and what you need is the full address, without calling find() four times.
+ *
+ * For an island, only `province_name` and `regency_name` are added, and
+ * `regency_name` is null when the island is recorded at province level only.
+ */
+export function detail(
+  id: string
+): (Province | Regency | District | Village | Island) & Parents | null;
+
+/**
+ * An area's parents, largest first, not including the area itself.
+ * Empty for a province, and for a code that is not known.
+ */
+export function ancestors(id: string): Array<Province | Regency | District>;
+
 export function postalCode(villageId: string): string | null;
 
 export function search(

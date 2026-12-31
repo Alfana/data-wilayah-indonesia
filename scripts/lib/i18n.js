@@ -56,19 +56,25 @@ const NOTE = {
 };
 
 /** Teks alasan dalam bahasa yang diminta; string kosong bila tanpa alasan. */
+// Milik sendiri, bukan warisan prototipe: tanpa ini "constructor" dan
+// "toString" akan ditemukan pada Object.prototype dan lolos sebagai
+// padanan yang sah, lalu terbit sebagai nilai kacau tanpa ada yang
+// menggagalkan build.
+const punyaSendiri = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+
 function noteText(code, lang) {
   if (!code) return '';
+  if (!punyaSendiri(NOTE, code)) throw new Error(`Kode alasan tidak dikenal: ${code}`);
   const entry = NOTE[code];
-  if (!entry) throw new Error(`Kode alasan tidak dikenal: ${code}`);
+  if (!punyaSendiri(entry, lang)) throw new Error(`Bahasa tidak dikenal: ${lang}`);
   return entry[lang];
 }
 
 /** Padanan Inggris, atau null bila nilainya kosong. */
 function translate(map, value) {
   if (value === undefined || value === null || value === '') return null;
-  const hasil = map[value];
-  if (hasil === undefined) throw new Error(`Nilai tanpa padanan Inggris: ${value}`);
-  return hasil;
+  if (!punyaSendiri(map, value)) throw new Error(`Nilai tanpa padanan Inggris: ${value}`);
+  return map[value];
 }
 
 module.exports = {

@@ -155,7 +155,7 @@ paths:
   /api/regency/{id}.json:
     get:
       tags: [Details]
-      summary: One regency or city with its metadata
+      summary: One regency or city, with its metadata and parent province name
       operationId: getRegency
       parameters: [{ $ref: '#/components/parameters/RegencyId' }]
       responses:
@@ -169,7 +169,7 @@ paths:
   /api/district/{id}.json:
     get:
       tags: [Details]
-      summary: One district
+      summary: One district, with its parent names
       operationId: getDistrict
       parameters: [{ $ref: '#/components/parameters/DistrictId' }]
       responses:
@@ -183,7 +183,11 @@ paths:
   /api/village/{id}.json:
     get:
       tags: [Details]
-      summary: One village or urban village, postal code included
+      summary: One village or urban village, with postal code and every parent name
+      description: >-
+        Carries the name of its district, regency or city, and province, so one
+        request is enough to compose a full address. The list endpoint
+        api/villages/{districtId}.json stays lean and omits them.
       operationId: getVillage
       parameters:
         - name: id
@@ -196,7 +200,7 @@ paths:
           description: Village or urban village details
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Village' }
+              schema: { $ref: '#/components/schemas/VillageDetail' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /api/islands.json:
@@ -248,7 +252,7 @@ paths:
   /api/island/{id}.json:
     get:
       tags: [Islands]
-      summary: One island
+      summary: One island, with its parent names
       operationId: getIsland
       parameters:
         - name: id
@@ -261,7 +265,7 @@ paths:
           description: Island details
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Island' }
+              schema: { $ref: '#/components/schemas/IslandDetail' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /api/boundaries/provinces.geojson:
@@ -365,32 +369,70 @@ paths:
   /api/search-index.json:
     get:
       tags: [Other]
-      summary: Compact index for client-side search
-      description: Holds provinces, regencies, cities, and districts. Villages are left out to keep the file small.
+      summary: Compact index of provinces, regencies, and districts for client-side search
+      description: >-
+        Villages live in their own files so this one stays small: see
+        api/search-index/villages.json and
+        api/search-index/villages/{provinceId}.json.
       operationId: getSearchIndex
       responses:
         '200':
           description: The search index
           content:
             application/json:
-              schema:
-                type: object
-                required: [fields, levels, note, rows]
-                properties:
-                  fields:
-                    type: array
-                    items: { type: string }
-                  levels: { type: object, additionalProperties: { type: string } }
-                  note: { type: string }
-                  rows:
-                    type: array
-                    description: 'Each row is [id, name, level].'
-                    items:
-                      type: array
-                      prefixItems:
-                        - { type: string }
-                        - { type: string }
-                        - { type: integer, enum: [1, 2, 3] }
+              schema: { $ref: '#/components/schemas/SearchIndex' }
+
+  /api/search-index/villages.json:
+    get:
+      tags: [Other]
+      summary: Every village name in the country, for client-side search
+      description: >-
+        All 83,762 villages as [id, name] pairs, about 2.2 MB. For one province
+        only, which is a fortieth of the size, use the per-province file. The
+        district, regency, and province of each row are the leading 6, 4, and 2
+        digits of its id, so they are not repeated.
+      operationId: getVillageSearchIndex
+      responses:
+        '200':
+          description: The village search index
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchIndexLevel' }
+
+  /api/search-index/villages/{provinceId}.json:
+    get:
+      tags: [Other]
+      summary: Village names within one province, for client-side search
+      operationId: getVillageSearchIndexByProvince
+      parameters:
+        - name: provinceId
+          in: path
+          required: true
+          description: Province code with the dots removed, two digits. For example 32 for Jawa Barat.
+          schema: { type: string, pattern: '^\d{2}$' }
+      responses:
+        '200':
+          description: The village search index for that province
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchIndexLevel' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/search-index/islands.json:
+    get:
+      tags: [Islands]
+      summary: Every island name, for client-side search
+      description: >-
+        All 17,374 islands as [id, name] pairs. The province and regency of each
+        row are the leading 2 and 4 digits of its id; 00 in the regency position
+        means the island is recorded at province level only.
+      operationId: getIslandSearchIndex
+      responses:
+        '200':
+          description: The island search index
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchIndexLevel' }
 
   /api/meta.json:
     get:
@@ -443,41 +485,26 @@ components:
     Change:
       $ref: './schema/change.schema.json'
 
-    RegionMeta:
-      type: object
-      properties:
-        capital: { type: [string, 'null'] }
-        latitude: { type: [number, 'null'] }
-        longitude: { type: [number, 'null'] }
-        elevation_m: { type: [number, 'null'] }
-        timezone_utc_offset:
-          type: [integer, 'null']
-          description: '7 for WIB, 8 for WITA, 9 for WIT. Indonesia spans three time zones and observes no daylight saving.'
-        area_km2: { type: [number, 'null'] }
-        population: { type: [integer, 'null'] }
-
+    # Bentuk rincian menunjuk langsung berkas skemanya, bukan disusun ulang
+    # di sini dengan allOf. Dua definisi untuk satu bentuk pasti berselisih
+    # suatu hari, dan yang dipakai pemeriksa build adalah berkas itu.
+    #
+    # Setiap bentuk rincian membawa nama seluruh induknya, sehingga satu
+    # permintaan sudah cukup untuk menyusun alamat lengkap.
     ProvinceDetail:
-      allOf:
-        - $ref: '#/components/schemas/Province'
-        - $ref: '#/components/schemas/RegionMeta'
-        - type: object
-          properties:
-            regencies_count: { type: integer }
-
+      $ref: './schema/province-detail.schema.json'
     RegencyDetail:
-      allOf:
-        - $ref: '#/components/schemas/Regency'
-        - $ref: '#/components/schemas/RegionMeta'
-        - type: object
-          properties:
-            districts_count: { type: integer }
-
+      $ref: './schema/regency-detail.schema.json'
     DistrictDetail:
-      allOf:
-        - $ref: '#/components/schemas/District'
-        - type: object
-          properties:
-            villages_count: { type: integer }
+      $ref: './schema/district-detail.schema.json'
+    VillageDetail:
+      $ref: './schema/village-detail.schema.json'
+    IslandDetail:
+      $ref: './schema/island-detail.schema.json'
+    SearchIndex:
+      $ref: './schema/search-index.schema.json'
+    SearchIndexLevel:
+      $ref: './schema/search-index-level.schema.json'
 
     Feature:
       type: object

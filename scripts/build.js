@@ -148,6 +148,60 @@ function main() {
     notes: row.notes === '' ? null : row.notes,
   });
 
+  // ----------------------------------------------------------- peta induk
+  // Endpoint rincian menyertakan nama seluruh induknya, supaya satu
+  // permintaan sudah cukup untuk menyusun alamat lengkap. Daftar tidak ikut
+  // diperkaya: di sana induknya sudah tersirat dari alamat yang dipanggil,
+  // dan menambahkannya akan menggandakan nama yang sama ribuan kali.
+  const olehId = (rows) => new Map(rows.map((row) => [row.id, row]));
+  const provinceById = olehId(provinces);
+  const regencyById = olehId(regencies);
+  const districtById = olehId(districts);
+
+  // Induk dijamin ada: scripts/validate.js menggagalkan build bila sebuah
+  // wilayah menunjuk induk yang tidak terdaftar. Tetap diperiksa di sini,
+  // supaya kekeliruan muncul sebagai galat, bukan sebagai nama kosong yang
+  // diam-diam ikut terbit.
+  const indukWajib = (map, id, konteks) => {
+    const row = map.get(id);
+    if (!row) throw new Error(konteks + ': induk ' + id + ' tidak ditemukan');
+    return row;
+  };
+
+  const silsilahRegency = (row) => ({
+    province_name: indukWajib(provinceById, row.province_id, 'regency ' + row.id).name,
+  });
+
+  const silsilahDistrict = (row) => {
+    const r = indukWajib(regencyById, row.regency_id, 'district ' + row.id);
+    return {
+      regency_name: r.name,
+      regency_type: r.type,
+      regency_type_en: i18n.translate(i18n.REGENCY_TYPE, r.type),
+      province_id: r.province_id,
+      province_code: r.province_code,
+      province_name: indukWajib(provinceById, r.province_id, 'district ' + row.id).name,
+    };
+  };
+
+  const silsilahVillage = (row) => {
+    const d = indukWajib(districtById, row.district_id, 'village ' + row.id);
+    return {
+      district_name: d.name,
+      regency_id: d.regency_id,
+      regency_code: d.regency_code,
+      ...silsilahDistrict(d),
+    };
+  };
+
+  const silsilahIsland = (row) => ({
+    province_name: indukWajib(provinceById, row.province_id, 'island ' + row.id).name,
+    regency_name:
+      row.regency_id === ''
+        ? null
+        : indukWajib(regencyById, row.regency_id, 'island ' + row.id).name,
+  });
+
   // ------------------------------------------------------------ indeks anak
   const groupBy = (rows, key) => {
     const map = new Map();
@@ -205,6 +259,7 @@ function main() {
     const children = districtsByRegency.get(row.id) ?? [];
     writeJson(path.join(API, 'regency', `${safeId(row.id, 'regency/')}.json`), {
       ...regency(row),
+      ...silsilahRegency(row),
       ...shapeMeta(row.code),
       districts_count: children.length,
     });
@@ -214,12 +269,16 @@ function main() {
     const children = villagesByDistrict.get(row.id) ?? [];
     writeJson(path.join(API, 'district', `${safeId(row.id, 'district/')}.json`), {
       ...district(row),
+      ...silsilahDistrict(row),
       villages_count: children.length,
     });
   }
 
   for (const row of villages)
-    writeJson(path.join(API, 'village', `${safeId(row.id, 'village/')}.json`), village(row));
+    writeJson(path.join(API, 'village', `${safeId(row.id, 'village/')}.json`), {
+      ...village(row),
+      ...silsilahVillage(row),
+    });
 
   // ------------------------------------------- spesifikasi dan skema
   // Diterbitkan bersama data supaya alat pembangkit klien bisa menunjuk
@@ -302,7 +361,10 @@ function main() {
       rows.map(island)
     );
   for (const row of islands)
-    writeJson(path.join(API, 'island', `${safeId(row.id, 'island/')}.json`), island(row));
+    writeJson(path.join(API, 'island', `${safeId(row.id, 'island/')}.json`), {
+      ...island(row),
+      ...silsilahIsland(row),
+    });
 
   // ------------------------------------------------------ indeks pencarian
   console.log('Menulis indeks pencarian ...');
@@ -314,8 +376,57 @@ function main() {
   writeJson(path.join(API, 'search-index.json'), {
     fields: ['id', 'name', 'level'],
     levels: { 1: 'province', 2: 'regency', 3: 'district' },
-    note: 'Desa/kelurahan tidak disertakan agar berkas tetap ringan. Unduh download/villages.json bila perlu.',
+    note:
+      'Desa/kelurahan ada di berkas terpisah agar berkas ini tetap ringan: ' +
+      'api/search-index/villages/{provinceId}.json untuk satu provinsi, ' +
+      'atau api/search-index/villages.json untuk seluruh Indonesia.',
     rows: searchIndex,
+  });
+
+  // Desa dipisah karena jumlahnya sebelas kali lipat seluruh isi indeks di
+  // atas. Barisnya cukup [id, name]: kecamatan, kabupaten, dan provinsinya
+  // adalah awalan dari id itu sendiri (6, 4, dan 2 angka pertama), jadi
+  // mencantumkannya hanya akan menggandakan keterangan yang sudah ada.
+  const barisDesa = (rows) => rows.map((r) => [r.id, r.name]);
+
+  // villages.csv tidak memuat province_id; dua angka pertama id adalah
+  // provinsinya, dan penyarangan itu sudah dijamin oleh scripts/validate.js.
+  const villagesByProvince = groupBy(
+    villages.map((r) => ({ ...r, province_id: r.id.slice(0, 2) })),
+    'province_id'
+  );
+
+  for (const [provinceId, rows] of villagesByProvince)
+    writeJson(
+      path.join(
+        API,
+        'search-index',
+        'villages',
+        `${safeId(provinceId, 'search-index/villages/')}.json`
+      ),
+      {
+        fields: ['id', 'name'],
+        level: 'village',
+        province_id: provinceId,
+        note: 'Kecamatan, kabupaten/kota, dan provinsinya adalah 6, 4, dan 2 angka pertama id.',
+        rows: barisDesa(rows),
+      }
+    );
+
+  writeJson(path.join(API, 'search-index', 'villages.json'), {
+    fields: ['id', 'name'],
+    level: 'village',
+    note:
+      'Seluruh desa/kelurahan se-Indonesia. Berkas ini besar; untuk satu provinsi saja ' +
+      'pakai api/search-index/villages/{provinceId}.json.',
+    rows: barisDesa(villages),
+  });
+
+  writeJson(path.join(API, 'search-index', 'islands.json'), {
+    fields: ['id', 'name'],
+    level: 'island',
+    note: 'Provinsi dan kabupaten/kotanya adalah 2 dan 4 angka pertama id; 00 berarti tingkat provinsi.',
+    rows: islands.map((r) => [r.id, r.name]),
   });
 
   // --------------------------------------------------------------- unduhan
