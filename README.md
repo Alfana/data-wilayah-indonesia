@@ -1,5 +1,7 @@
 # Data Wilayah Indonesia
 
+***Bahasa Indonesia** · [English](README.en.md)*
+
 Data dan API statis wilayah administrasi Indonesia, sesuai **Keputusan Menteri Dalam Negeri Nomor 300.2.2-2430 Tahun 2025**.
 
 Tanpa kunci API, tanpa batas permintaan, tanpa basis data. Isinya berkas JSON biasa yang bisa diambil dari mana saja — peramban, ponsel, server, atau skrip sekali pakai.
@@ -17,6 +19,35 @@ Tanpa kunci API, tanpa batas permintaan, tanpa basis data. Isinya berkas JSON bi
 **Dokumentasi dan demo:** <https://alfana.github.io/data-wilayah-indonesia/>
 
 ---
+
+## Bahasa
+
+Nama berkas, nama field, spesifikasi OpenAPI, JSON Schema, dan tipe TypeScript
+seluruhnya berbahasa Inggris, supaya API ini bisa dipakai pengembang di luar
+Indonesia tanpa menebak artinya.
+
+Nilai yang berasal dari Kepmendagri tetap berbahasa Indonesia, karena itu
+istilah hukum, bukan kata biasa. Padanan Inggris yang lazim disediakan di
+sebelahnya, pada field berakhiran `_en`:
+
+| Nilai asli | Field Inggris | Isinya |
+| --- | --- | --- |
+| `type: "KABUPATEN"` | `type_en` | `"REGENCY"` |
+| `type: "KOTA"` | `type_en` | `"CITY"` |
+| `type: "DESA"` | `type_en` | `"VILLAGE"` |
+| `type: "KELURAHAN"` | `type_en` | `"URBAN_VILLAGE"` |
+| `status: "BERPENGHUNI"` | `status_en` | `"INHABITED"` |
+| `status: "TIDAK BERPENGHUNI"` | `status_en` | `"UNINHABITED"` |
+
+**Padanan itu hanya istilah yang lazim, bukan padanan hukum.** Saat merujuk
+dokumen resmi, pakai nilai aslinya. Field `_en` disediakan supaya antarmuka
+berbahasa Inggris punya sesuatu untuk ditampilkan, bukan supaya nilai
+aslinya ditinggalkan.
+
+Nama wilayah dan kolom `notes` pada pulau tidak pernah diterjemahkan. Namanya
+adalah identitasnya.
+
+Keluaran konsol `npm run *` berbahasa Indonesia.
 
 ## Mulai cepat
 
@@ -140,6 +171,9 @@ PPKT, yaitu Pulau Kecil Terluar.
 
 `type` pada kabupaten/kota bernilai `KABUPATEN` atau `KOTA`. Pada desa/kelurahan bernilai `DESA` atau `KELURAHAN`, diturunkan dari kode urut sesuai aturan Kemendagri: kelurahan berkode urut `1xxx`, desa `2xxx`.
 
+Setiap baris juga membawa `type_en`, dan pulau membawa `status_en`. Lihat
+[Bahasa](#bahasa).
+
 ## Unduh seluruh data
 
 | Berkas | Isi |
@@ -225,6 +259,16 @@ Kolom `confidence` menentukan seberapa jauh baris itu boleh dipercaya:
   bukan karena ada dokumen resmi yang menyatakannya. **Periksa sendiri sebelum
   dipakai untuk migrasi data produksi.**
 
+Setiap baris juga membawa `note` (Indonesia), `note_en` (Inggris), dan
+`note_code`. Cocokkan pada `note_code`, jangan pada kalimatnya: kalimatnya bisa
+diperbaiki susunannya, kodenya tidak.
+
+| `note_code` | Artinya |
+| --- | --- |
+| `matched_by_name_same_parent` | dicocokkan lewat nama di bawah induk yang sama, bukan lewat kode |
+| `matched_by_unique_name_nationwide` | pindah induk; dicocokkan lewat nama yang unik di seluruh Indonesia pada tingkat ini |
+| `ambiguous_successors` | lebih dari satu calon penerus bernama sama, tidak dipastikan |
+
 Sebagian besar baris `moved` berasal dari pemekaran Papua, saat 26 kabupaten
 dan kota berpindah dari Papua dan Papua Barat ke Papua Selatan, Papua Tengah,
 Papua Pegunungan, dan Papua Barat Daya. Kecamatan dan desa di bawahnya ikut
@@ -274,6 +318,9 @@ Dropdown bertingkat untuk React, Vue 3, dan Flutter tersedia di
 sudah menangani pengosongan tingkat di bawah saat pilihan atas berubah,
 pembatalan permintaan yang sudah tidak relevan, penyinggahan jawaban, dan kode
 pos desa yang terpilih.
+
+Teks antarmukanya bisa diganti ke bahasa Inggris lewat `lang="en"` pada React
+dan Vue, atau `WilayahLabels.en` pada Flutter. Nama wilayah tidak ikut berubah.
 
 ## Menjalankan sendiri
 
@@ -326,7 +373,7 @@ Buka issue dengan menyertakan kode wilayahnya, nama yang tertulis sekarang, nama
 - Metadata ibu kota, koordinat, elevasi, zona waktu, luas, dan penduduk hanya tersedia untuk provinsi dan kabupaten/kota. Kecamatan dan desa belum punya.
 - Data penduduk mengikuti rilis Ditjen Dukcapil semester II 2024, jadi bukan angka harian.
 - Batas wilayah (polygon) tidak disertakan karena ukurannya puluhan megabita. Bila perlu, ambil dari sumber hulu.
-- Kode pos tidak termasuk dalam Kepmendagri, jadi tidak ada di sini.
+- Kode pos tidak termasuk dalam Kepmendagri, jadi diambil dari sumber terpisah.
 
 ## Kredit dan lisensi
 
