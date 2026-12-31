@@ -20,10 +20,41 @@ permissions:
 jobs:
   rilis:
     runs-on: ubuntu-latest
+
+    # Tag dibawa lewat lingkungan, tidak pernah disisipkan ke dalam run:.
+    # Nilai yang disisipkan langsung akan ditafsirkan sebagai bagian dari
+    # skripnya sendiri, sehingga sebuah tag bernama aneh bisa menjalankan
+    # perintah apa pun di dalam job ini.
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+
     steps:
+      - name: Pastikan bentuk tagnya wajar
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Tag \"$TAG\" bukan vMAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          echo "Tag $TAG berbentuk wajar."
+
+      # Ref disebut lengkap sebagai refs/tags/. Tanpa itu, sebuah branch
+      # yang kebetulan bernama sama dengan tagnya bisa terambil sebagai
+      # gantinya, dan yang terbit bukan isi tag yang diminta.
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Pastikan yang terambil benar-benar tagnya
+        run: |
+          git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" 2>/dev/null || true
+          DIMINTA="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          TERAMBIL="$(git rev-parse HEAD)"
+          if [ "$DIMINTA" != "$TERAMBIL" ]; then
+            echo "HEAD $TERAMBIL bukan commit dari refs/tags/$TAG ($DIMINTA)." >&2
+            exit 1
+          fi
+          echo "HEAD cocok dengan refs/tags/$TAG."
 
       - uses: actions/setup-node@v5
         with:
@@ -43,7 +74,6 @@ jobs:
 
       - name: Pastikan versi cocok dengan tagnya
         run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
           VERSI="v$(node -p "require('./package.json').version")"
           if [ "$TAG" != "$VERSI" ]; then
             echo "Tag $TAG tidak cocok dengan versi di package.json ($VERSI)." >&2
@@ -64,7 +94,6 @@ jobs:
       - name: Ambil bagian CHANGELOG untuk versi ini
         id: catatan
         run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
           VERSI="${TAG#v}"
           # Dari baris "## [1.2.0]" sampai tepat sebelum "## " berikutnya.
           awk -v v="$VERSI" '
@@ -82,7 +111,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
           gh release create "$TAG" \
             --title "$TAG" \
             --notes-file catatan.md \
